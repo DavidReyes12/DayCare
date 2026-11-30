@@ -16,6 +16,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Spec Driven Development - Skills
 - /spec usaremos esta habilidad para crear las especificaciones.
 - /spec-impl usaremos esta skill para hacer las implementaciones, recuerda ir paso por paso.
+- Cualquier archivo de especificación relacionado con la base de datos (schema, tablas, columnas, migraciones, RLS, políticas, índices, triggers, funciones, tipos, seeds) debe crearse en `specs/database/`.
 
 ## Skills instaladas
 - Viven en `.agents/skills/` y quedan fijadas (hash) en `skills-lock.json`. Fuente: `supabase/agent-skills` (GitHub). Reinstalar/actualizar con `npx skills add supabase/agent-skills`.
