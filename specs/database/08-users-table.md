@@ -1,6 +1,6 @@
 # SPEC 08 — Tabla `users` + enums y seed de usuario staff
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 07 (tabla `daycares` aplicada; schema objetivo: `../07-DB-Schema/opendaycare-database-schema.md`, tabla 2)
 > **Date:** 2026-11-30
 > **Objective:** Crear la tabla `public.users` con sus enums (`user_role`, `user_status`), un trigger `AFTER INSERT` en `auth.users` que espeja cada alta de Supabase Auth, RLS deny-all igual que `daycares`, y un usuario staff de prueba (`staff@soles.demo`) creado vía Admin API que deja una fila espejada lista para probar.
