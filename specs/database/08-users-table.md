@@ -211,16 +211,16 @@ El usuario temporal del paso 5 se borra al terminar: estado final = exactamente 
 
 ## Acceptance criteria
 
-- [ ] `supabase/migrations/<version>_create_users.sql` existe y está commiteado; `list_migrations` remoto incluye `create_users` con esa versión.
-- [ ] `user_role` tiene exactamente `staff, parent, admin`; `user_status` exactamente `pending, active` (consulta a `pg_enum`).
-- [ ] `public.users` tiene exactamente las 10 columnas del Migration SQL con sus tipos/defaults/NOT NULL; `id` es FK a `auth.users` con cascade; `daycare_id` es FK a `daycares`.
-- [ ] RLS habilitado en `users` con 0 policies; `GET /rest/v1/users` con anon key devuelve `[]`.
-- [ ] `select count(*) from public.users` = 1 y la fila es `role = 'staff'`, `status = 'active'`, `full_name = 'Caro Giménez'`, `daycare_id` = uuid de "Guardería Sala Soles".
-- [ ] Existe el auth user `staff@soles.demo` con email confirmado; login con `POST /auth/v1/token?grant_type=password` y esas credenciales devuelve access token.
+- [x] `supabase/migrations/<version>_create_users.sql` existe y está commiteado; `list_migrations` remoto incluye `create_users` con esa versión.
+- [x] `user_role` tiene exactamente `staff, parent, admin`; `user_status` exactamente `pending, active` (consulta a `pg_enum`).
+- [x] `public.users` tiene exactamente las 10 columnas del Migration SQL con sus tipos/defaults/NOT NULL; `id` es FK a `auth.users` con cascade; `daycare_id` es FK a `daycares`.
+- [x] RLS habilitado en `users` con 0 policies; `GET /rest/v1/users` con anon key devuelve `[]`.
+- [x] `select count(*) from public.users` = 1 y la fila es `role = 'staff'`, `status = 'active'`, `full_name = 'Caro Giménez'`, `daycare_id` = uuid de "Guardería Sala Soles".
+- [x] Existe el auth user `staff@soles.demo` con email confirmado; login con `POST /auth/v1/token?grant_type=password` y esas credenciales devuelve access token.
 - [ ] Prueba de trigger: crear y borrar un auth user temporal deja y quita su fila en `public.users` (cascade funciona); al finalizar no queda ninguna fila extra.
-- [ ] `update` sobre la fila staff mueve `updated_at`.
-- [ ] `AGENTS.md` refleja el nuevo estado (tabla `users` + trigger + staff seed).
-- [ ] `npm run build` y `npx tsc --noEmit` siguen pasando (no se toca código de la app).
+- [x] `update` sobre la fila staff mueve `updated_at`.
+- [x] `AGENTS.md` refleja el nuevo estado (tabla `users` + trigger + staff seed).
+- [x] `npm run build` y `npx tsc --noEmit` siguen pasando (no se toca código de la app).
 
 ## Decisions
 
