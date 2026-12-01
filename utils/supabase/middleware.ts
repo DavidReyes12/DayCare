@@ -27,7 +27,40 @@ export async function updateSession(request: NextRequest) {
 
   // Do not run code between createServerClient and getUser(): it refreshes the
   // token and writes the cookies through setAll.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const pathname = request.nextUrl.pathname;
+  const isPublicRoute =
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/active-account") ||
+    pathname.startsWith("/auth");
+
+  const redirectTo = (path: string) => {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = "";
+
+    const redirectResponse = NextResponse.redirect(url);
+    supabaseResponse.cookies
+      .getAll()
+      .forEach((cookie) => redirectResponse.cookies.set(cookie));
+    for (const header of ["cache-control", "expires", "pragma"]) {
+      const value = supabaseResponse.headers.get(header);
+      if (value) redirectResponse.headers.set(header, value);
+    }
+
+    return redirectResponse;
+  };
+
+  if (!user && !isPublicRoute) {
+    return redirectTo("/login");
+  }
+
+  if (user && pathname === "/login") {
+    return redirectTo("/");
+  }
 
   return supabaseResponse;
 }
