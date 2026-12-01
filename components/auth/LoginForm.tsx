@@ -1,8 +1,15 @@
-import Link from "next/link";
+"use client";
+
+import { useActionState } from "react";
+import { signIn, type LoginState } from "@/app/(auth)/actions";
+
+const initialState: LoginState = { error: null };
 
 export default function LoginForm() {
+  const [state, formAction, isPending] = useActionState(signIn, initialState);
+
   return (
-    <>
+    <form action={formAction} method="post">
       <div
         style={{
           fontSize: 12,
@@ -15,8 +22,10 @@ export default function LoginForm() {
         EMAIL
       </div>
       <input
-        defaultValue="caro@opendaycare.com"
+        name="email"
         type="email"
+        required
+        autoComplete="email"
         style={{
           width: "100%",
           padding: "14px 16px",
@@ -40,7 +49,10 @@ export default function LoginForm() {
         CONTRASEÑA
       </div>
       <input
+        name="password"
         type="password"
+        required
+        autoComplete="current-password"
         placeholder="••••••••"
         style={{
           width: "100%",
@@ -53,6 +65,19 @@ export default function LoginForm() {
           marginBottom: 10,
         }}
       />
+      {state.error !== null && (
+        <p
+          role="alert"
+          style={{
+            margin: "0 0 10px",
+            color: "#C5503A",
+            fontSize: 13.5,
+            fontWeight: 700,
+          }}
+        >
+          {state.error}
+        </p>
+      )}
       <div style={{ textAlign: "right", marginBottom: 20 }}>
         <span
           style={{
@@ -65,24 +90,28 @@ export default function LoginForm() {
           ¿Olvidaste tu contraseña?
         </span>
       </div>
-      <Link
-        href="/"
+      <button
+        type="submit"
+        disabled={isPending}
         style={{
           display: "block",
           textAlign: "center",
           width: "100%",
           padding: 15,
+          border: "none",
           borderRadius: 15,
           background: "linear-gradient(180deg,#F4977E,#EE8164)",
           color: "#fff",
           fontWeight: 800,
           fontSize: 16,
-          cursor: "pointer",
+          fontFamily: "inherit",
+          cursor: isPending ? "not-allowed" : "pointer",
+          opacity: isPending ? 0.75 : 1,
           boxShadow: "0 10px 22px -8px rgba(238,129,100,.7)",
         }}
       >
-        Iniciar sesión
-      </Link>
-    </>
+        {isPending ? "Iniciando sesión…" : "Iniciar sesión"}
+      </button>
+    </form>
   );
 }
