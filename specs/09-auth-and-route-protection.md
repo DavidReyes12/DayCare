@@ -19,7 +19,7 @@ La Spec 03 construyó `/login` como maqueta visual: el botón "Iniciar sesión" 
   - Si Supabase devuelve error, retorna `{ error: "Correo o contraseña incorrectos." }`. El mensaje es único a propósito: no revela si el email existe.
   - Si el login es exitoso, ejecuta `redirect("/")` **fuera** del `try/catch`, porque `redirect()` lanza una excepción de control que no debe capturarse.
 - Convertir `components/auth/LoginForm.tsx` en Client Component (`"use client"`):
-  - `useActionState(signIn, initialState)` + `<form action={formAction} method="post">`.
+  - `useActionState(signIn, initialState)` + `<form action={formAction}>`. Sin `method` explícito: con un `action` de función React emite `method="POST"` por sí solo, y declararlo como `"post"` provoca hydration mismatch (ver Decisions).
   - Input `name="email"` con `type="email"`, `required`, `autoComplete="email"` y vacío por defecto (eliminar `defaultValue="caro@opendaycare.com"`).
   - Input `name="password"` con `type="password"`, `required`, `autoComplete="current-password"` y vacío por defecto.
   - Mensaje de error visible bajo el campo de contraseña, color `#C5503A`, en español, solo cuando `state.error` no es `null`.
@@ -104,6 +104,7 @@ Cookies de sesión: las emite `@supabase/ssr` con prefijo `sb-`, con `httpOnly: 
 - **No:** RLS policies en esta spec. Ninguna pantalla lee datos reales todavía, así que el deny-all no rompe nada; las policies van en su propia spec de `specs/database/`.
 - **No:** recuperación de contraseña, signup real, magic link u OAuth. El alcance es solo email + contraseña, como pidió el usuario.
 - **Yes:** campos vacíos al renderizar. El `defaultValue` del mockup dejó de tener sentido al haber validación real.
+- **No:** declarar `method` en el `<form>` del login. Con `action={formAction}` React emite `method="POST"` en el renderizado del servidor; un `method="post"` explícito no coincide con ese valor y React reporta hydration mismatch (*"A tree hydrated but some attributes of the server rendered HTML didn't match the client properties"*). Se omite el atributo y ambos lados quedan en `POST`.
 
 ## Risks
 
@@ -114,6 +115,7 @@ Cookies de sesión: las emite `@supabase/ssr` con prefijo `sb-`, con `httpOnly: 
 | Usuario de prueba sin email confirmado devuelve "Email not confirmed" y parece un bug de la app | El seed `staff@soles.demo` se creó confirmado vía Admin API; cualquier fallo de credenciales muestra el mensaje genérico. Si se usa otra cuenta, confirmarla en el dashboard. |
 | `cacheComponents` (experimental) cachea HTML de rutas autenticadas | `setAll` emite `no-store` al escribir cookies; verificar en dev y build la ruta `/` con el criterio del paso 5. |
 | Cookie spoofeada: el redirect del proxy es comodidad, no seguridad completa | La verificación real es `getUser()` contra el Auth server en cada request; los datos quedan protegidos además por RLS deny-all hasta la spec de policies. |
+| `method="post"` explícito en el `<form>` del login rompe la hidratación: el servidor emite `POST` y el cliente `post` | No declarar `method`; con `action={formAction}` React lo emite como `POST` en ambos lados. Verificado en la consola del navegador sin warnings de hidratación. |
 
 ## What is **not** in this spec
 

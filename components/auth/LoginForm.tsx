@@ -8,6 +8,8 @@ const initialState: LoginState = { error: null };
 export default function LoginForm() {
   const [state, formAction, isPending] = useActionState(signIn, initialState);
 
+  // React emits method="POST" for function actions; declaring method="post"
+  // here causes a hydration mismatch (server "POST" vs client "post").
   return (
     <form action={formAction}>
       <div
