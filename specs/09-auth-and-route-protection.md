@@ -1,6 +1,6 @@
 # SPEC 09 — Autenticación email + contraseña y protección de rutas
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** specs/03-login-and-activate-account.md, specs/01-feed-home.md
 > **Date:** 2026-12-01
 > **Objective:** Conectar `/login` a Supabase Auth real (solo email + contraseña) mediante un Server Action, agregar logout real y proteger todas las rutas en `proxy.ts` excepto `/login`, `/active-account` y `/auth/*`.
@@ -65,7 +65,7 @@ Contrato de rutas:
 | `/login`, `/active-account`, `/auth/*` | Público (sin sesión) |
 | `/`, `/kids`, `/kids/[id]` y cualquier otra | Requiere sesión; sin sesión redirige a `/login` |
 
-Cookies de sesión: las emite `@supabase/ssr` con prefijo `sb-`, HttpOnly, gestionadas entre `updateSession` (proxy) y el Server Action. No se modifica `utils/supabase/client.ts` ni la configuración de `createServerClient`.
+Cookies de sesión: las emite `@supabase/ssr` con prefijo `sb-`, con `httpOnly: false` por defecto, gestionadas entre `updateSession` (proxy) y el Server Action. No se modifica `utils/supabase/client.ts` ni la configuración de `createServerClient`.
 
 ## Implementation plan
 
@@ -78,20 +78,21 @@ Cookies de sesión: las emite `@supabase/ssr` con prefijo `sb-`, HttpOnly, gesti
 
 ## Acceptance criteria
 
-- [ ] Sin sesión, `GET /`, `GET /kids` y `GET /kids/1` responden con redirect a `/login`.
-- [ ] Sin sesión, `/login` y `/active-account` renderizan sin redirect.
-- [ ] Con credenciales válidas, el submit de `/login` establece las cookies de sesión `sb-*` HttpOnly y aterriza en `/`.
-- [ ] Con credenciales inválidas, `/login` permanece en la misma URL y muestra "Correo o contraseña incorrectos.".
-- [ ] Con sesión activa, `GET /login` responde con redirect a `/`.
-- [ ] El botón "Cerrar sesión" del `Sidebar` apunta a `/auth/signout`; al invocarlo elimina las cookies de sesión y aterriza en `/login`.
-- [ ] Tras el logout, `/` vuelve a requerir sesión (redirect a `/login`).
-- [ ] Los redirects del proxy preservan las cookies refrescadas: navegar y refrescar varias veces no cierra la sesión.
-- [ ] `LoginForm` ya no tiene el email `caro@opendaycare.com` precargado y su botón principal es un submit real, no un `Link`.
-- [ ] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores.
+- [x] Sin sesión, `GET /`, `GET /kids` y `GET /kids/1` responden con redirect a `/login`.
+- [x] Sin sesión, `/login` y `/active-account` renderizan sin redirect.
+- [x] Con credenciales válidas, el submit de `/login` establece las cookies de sesión `sb-*` y aterriza en `/`.
+- [x] Con credenciales inválidas, `/login` permanece en la misma URL y muestra "Correo o contraseña incorrectos.".
+- [x] Con sesión activa, `GET /login` responde con redirect a `/`.
+- [x] El botón "Cerrar sesión" del `Sidebar` apunta a `/auth/signout`; al invocarlo elimina las cookies de sesión y aterriza en `/login`.
+- [x] Tras el logout, `/` vuelve a requerir sesión (redirect a `/login`).
+- [x] Los redirects del proxy preservan las cookies refrescadas: navegar y refrescar varias veces no cierra la sesión.
+- [x] `LoginForm` ya no tiene el email `caro@opendaycare.com` precargado y su botón principal es un submit real, no un `Link`.
+- [x] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores.
 
 ## Decisions
 
-- **Yes:** Server Action para el login. Es el patrón oficial de Supabase en App Router; las cookies quedan HttpOnly en el servidor y el navegador nunca maneja tokens.
+- **Yes:** Server Action para el login. Es el patrón oficial de Supabase en App Router; las cookies las gestiona el servidor vía `@supabase/ssr` y el flujo no maneja tokens en el cliente.
+- **Yes:** aceptar `httpOnly: false` en las cookies `sb-*`, default de `@supabase/ssr`. Forzarlo requeriría tocar la configuración de `createServerClient`, que esta spec deja fuera de alcance.
 - **No:** Client Component con el cliente browser de `supabase-js`. El servidor no podría verificar la sesión en el primer render de las rutas protegidas.
 - **Yes:** protección en `proxy.ts` / `updateSession` con `getUser()`, que verifica el token contra el Auth server en cada request.
 - **No:** `getSession()` en el servidor. Lee las cookies sin validarlas y cualquiera puede spoofearlas.

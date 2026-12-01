@@ -9,7 +9,7 @@ export default function LoginForm() {
   const [state, formAction, isPending] = useActionState(signIn, initialState);
 
   return (
-    <form action={formAction} method="post">
+    <form action={formAction}>
       <div
         style={{
           fontSize: 12,
