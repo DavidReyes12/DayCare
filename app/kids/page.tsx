@@ -102,7 +102,7 @@ export default function KidsPage() {
     >
       <Sidebar
         roomName="Sala Soles"
-        user={{ ...currentUser, logoutHref: "/login" }}
+        user={{ ...currentUser, logoutHref: "/auth/signout" }}
         activeItem="kids"
       />
 
