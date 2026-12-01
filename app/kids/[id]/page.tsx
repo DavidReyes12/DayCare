@@ -90,7 +90,7 @@ async function KidProfile({ params }: { params: Promise<{ id: string }> }) {
 export default function KidProfilePage({ params }: KidProfilePageProps) {
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "#F6ECDF" }}>
-      <Sidebar roomName="Sala Soles" user={{ ...currentUser, logoutHref: "/login" }} activeItem="kids" />
+      <Sidebar roomName="Sala Soles" user={{ ...currentUser, logoutHref: "/auth/signout" }} activeItem="kids" />
       <main style={{ flex: 1, minWidth: 0, height: "100vh", overflowY: "auto" }}>
         <Suspense fallback={<ProfileFallback />}>
           <KidProfile params={params} />

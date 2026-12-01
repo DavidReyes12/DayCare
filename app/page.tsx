@@ -81,7 +81,7 @@ export default function FeedPage() {
         background: "#F6ECDF",
       }}
     >
-      <Sidebar roomName="Sala Soles" user={{ ...currentUser, logoutHref: "/login" }} />
+      <Sidebar roomName="Sala Soles" user={{ ...currentUser, logoutHref: "/auth/signout" }} />
 
       <main
         style={{
