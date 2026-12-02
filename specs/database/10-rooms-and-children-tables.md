@@ -1,6 +1,6 @@
 # SPEC 10 — Tablas `rooms` y `children` + enums, seed de salas y policies RLS de staff
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 07 (tabla `daycares` aplicada), SPEC 08 (tabla `users` aplicada; schema objetivo: `../07-DB-Schema/opendaycare-database-schema.md`, tablas 3 y 4)
 > **Date:** 2026-12-01
 > **Objective:** Crear `public.rooms` y `public.children` (con el enum `child_status`), semillar tres salas por defecto — Soles, Lunas y Estrellas — en Guardería Sala Soles sin ningún niño, y habilitar RLS con policies que den a los usuarios staff/admin acceso de lectura y escritura dentro de su propio daycare, para que la SPEC 11 conecte `/kids` a datos reales.
@@ -239,18 +239,18 @@ Rollback si algo falla: migración adelante `drop_rooms_children.sql` (policies 
 
 ## Acceptance criteria
 
-- [ ] `supabase/migrations/<version>_create_rooms_children.sql` existe, está commiteado, y `list_migrations` incluye `create_rooms_children`.
-- [ ] `child_status` tiene exactamente `active, archived` (consulta a `pg_enum`).
-- [ ] `rooms` tiene las 4 columnas y `children` las 10 del Migration SQL, con FK, NOT NULL y defaults exactos.
-- [ ] `select count(*) from public.rooms` = 3 (`Soles`, `Lunas`, `Estrellas`), todas con `daycare_id` = uuid de `Guardería Sala Soles`; `public.children` en 0 filas.
-- [ ] RLS habilitado en ambas tablas; existen exactamente las 4 policies de staff y ninguna de DELETE.
-- [ ] `GET /rest/v1/rooms` con anon key devuelve `[]`.
-- [ ] `GET /rest/v1/rooms` con sesión de `staff@soles.demo` devuelve las 3 salas.
-- [ ] `POST /rest/v1/children` con sesión staff y un `room_id` válido crea la fila (luego se elimina o archiva para dejar la tabla vacía).
-- [ ] `PATCH ... {status:"archived"}` sobre un niño propio actualiza `status` y mueve `updated_at`.
-- [ ] Insertar un niño con `room_id` de otro daycare es rechazado por RLS.
-- [ ] `public.current_staff_daycare_id()` devuelve NULL para anon y para usuarios sin fila/staff `active`.
-- [ ] `AGENTS.md` refleja el nuevo estado (tablas `rooms`/`children`, policies staff, 3 salas seed).
+- [x] `supabase/migrations/<version>_create_rooms_children.sql` existe, está commiteado, y `list_migrations` incluye `create_rooms_children`.
+- [x] `child_status` tiene exactamente `active, archived` (consulta a `pg_enum`).
+- [x] `rooms` tiene las 4 columnas y `children` las 10 del Migration SQL, con FK, NOT NULL y defaults exactos.
+- [x] `select count(*) from public.rooms` = 3 (`Soles`, `Lunas`, `Estrellas`), todas con `daycare_id` = uuid de `Guardería Sala Soles`; `public.children` en 0 filas.
+- [x] RLS habilitado en ambas tablas; existen exactamente las 4 policies de staff y ninguna de DELETE.
+- [x] `GET /rest/v1/rooms` con anon key devuelve `[]`.
+- [x] `GET /rest/v1/rooms` con sesión de `staff@soles.demo` devuelve las 3 salas.
+- [x] `POST /rest/v1/children` con sesión staff y un `room_id` válido crea la fila (luego se elimina o archiva para dejar la tabla vacía).
+- [x] `PATCH ... {status:"archived"}` sobre un niño propio actualiza `status` y mueve `updated_at`.
+- [x] Insertar un niño con `room_id` de otro daycare es rechazado por RLS.
+- [x] `public.current_staff_daycare_id()` devuelve NULL para anon y para usuarios sin fila/staff `active`.
+- [x] `AGENTS.md` refleja el nuevo estado (tablas `rooms`/`children`, policies staff, 3 salas seed).
 
 ## Decisions
 
