@@ -1,89 +1,24 @@
-import type { KidCardBadge } from "@/components/kids/KidCard";
 import KidCard from "@/components/kids/KidCard";
 import KidsHeader from "@/components/kids/KidsHeader";
 import KidsRoomDivider from "@/components/kids/KidsRoomDivider";
 import KidsSearchBar from "@/components/kids/KidsSearchBar";
 import Sidebar from "@/components/layout/Sidebar";
+import { createClient } from "@/utils/supabase/server";
+import { kidAge, kidAvatar } from "@/utils/kids";
+import { io } from "next/cache";
 
-type KidListItem = {
+type Room = {
   id: string;
   name: string;
-  avatarLetter: string;
-  avatarBg: string;
-  avatarColor: string;
-  meta: string;
-  badge?: KidCardBadge;
 };
 
-const KIDS: KidListItem[] = [
-  {
-    id: "mateo-fernandez",
-    name: "Mateo Fernández",
-    avatarLetter: "M",
-    avatarBg: "#A9D9E8",
-    avatarColor: "#1F7A93",
-    meta: "3 años · 2 padres vinculados",
-    badge: { label: "MANÍ", variant: "allergy" },
-  },
-  {
-    id: "sofia-mendez",
-    name: "Sofía Méndez",
-    avatarLetter: "S",
-    avatarBg: "#F4B8CC",
-    avatarColor: "#C44A7A",
-    meta: "2 años · 1 padre vinculado",
-  },
-  {
-    id: "benjamin-ruiz",
-    name: "Benjamín Ruiz",
-    avatarLetter: "B",
-    avatarBg: "#B9DEC4",
-    avatarColor: "#3E8B62",
-    meta: "3 años · 2 padres vinculados",
-  },
-  {
-    id: "valentina-soto",
-    name: "Valentina Soto",
-    avatarLetter: "V",
-    avatarBg: "#F4DC8E",
-    avatarColor: "#9A7B1E",
-    meta: "2 años · sin padres vinculados",
-    badge: { label: "VINCULAR", variant: "action" },
-  },
-  {
-    id: "tomas-diaz",
-    name: "Tomás Díaz",
-    avatarLetter: "T",
-    avatarBg: "#C9B6E8",
-    avatarColor: "#7B5FC0",
-    meta: "3 años · 1 padre vinculado",
-    badge: { label: "LACTOSA", variant: "allergy" },
-  },
-  {
-    id: "emma-castro",
-    name: "Emma Castro",
-    avatarLetter: "E",
-    avatarBg: "#F4B8CC",
-    avatarColor: "#C44A7A",
-    meta: "2 años · 1 padre vinculado",
-  },
-  {
-    id: "lucas-romero",
-    name: "Lucas Romero",
-    avatarLetter: "L",
-    avatarBg: "#A9D9E8",
-    avatarColor: "#1F7A93",
-    meta: "3 años · 1 padre vinculado",
-  },
-  {
-    id: "olivia-vega",
-    name: "Olivia Vega",
-    avatarLetter: "O",
-    avatarBg: "#B9DEC4",
-    avatarColor: "#3E8B62",
-    meta: "2 años · 1 padre vinculado",
-  },
-];
+type KidRow = {
+  id: string;
+  full_name: string;
+  birth_date: string;
+  allergy_tags: string[];
+  room_id: string;
+};
 
 const currentUser = {
   name: "Caro Giménez",
@@ -91,7 +26,24 @@ const currentUser = {
   avatarLetter: "C",
 };
 
-export default function KidsPage() {
+export default async function KidsPage() {
+  const supabase = await createClient();
+
+  const [{ data: rooms }, { data: children }] = await Promise.all([
+    supabase.from("rooms").select("id, name").order("name"),
+    supabase
+      .from("children")
+      .select("id, full_name, birth_date, allergy_tags, room_id")
+      .eq("status", "active")
+      .order("full_name"),
+  ]);
+
+  // Ages are relative to today, so this page must render per request.
+  await io();
+
+  const roomList: Room[] = rooms ?? [];
+  const kids: KidRow[] = children ?? [];
+
   return (
     <div
       style={{
@@ -126,28 +78,64 @@ export default function KidsPage() {
 
           <KidsSearchBar />
 
-          <KidsRoomDivider roomLabel="SALA SOLES" kidCount={KIDS.length} />
+          {roomList.map((room) => {
+            const roomKids = kids.filter((kid) => kid.room_id === room.id);
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: 14,
-            }}
-          >
-            {KIDS.map((kid) => (
-              <KidCard
-                key={kid.id}
-                id={kid.id}
-                name={kid.name}
-                avatarLetter={kid.avatarLetter}
-                avatarBg={kid.avatarBg}
-                avatarColor={kid.avatarColor}
-                meta={kid.meta}
-                badge={kid.badge}
-              />
-            ))}
-          </div>
+            return (
+              <section key={room.id} style={{ marginBottom: 26 }}>
+                <KidsRoomDivider
+                  roomLabel={`SALA ${room.name.toUpperCase()}`}
+                  kidCount={roomKids.length}
+                />
+
+                {roomKids.length === 0 ? (
+                  <p
+                    style={{
+                      margin: 0,
+                      padding: "14px 16px",
+                      color: "#A89A8B",
+                      fontSize: 14,
+                    }}
+                  >
+                    Aún no hay niños en esta sala
+                  </p>
+                ) : (
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, 1fr)",
+                      gap: 14,
+                    }}
+                  >
+                    {roomKids.map((kid) => {
+                      const avatar = kidAvatar(kid.full_name);
+                      const allergy = kid.allergy_tags[0];
+
+                      return (
+                        <KidCard
+                          key={kid.id}
+                          id={kid.id}
+                          name={kid.full_name}
+                          avatarLetter={avatar.avatarLetter}
+                          avatarBg={avatar.avatarBg}
+                          avatarColor={avatar.avatarColor}
+                          meta={`${kidAge(kid.birth_date)} años`}
+                          badge={
+                            allergy
+                              ? {
+                                  label: allergy.toUpperCase(),
+                                  variant: "allergy",
+                                }
+                              : undefined
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       </main>
     </div>

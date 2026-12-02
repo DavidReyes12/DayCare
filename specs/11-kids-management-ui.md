@@ -1,6 +1,6 @@
 # SPEC 11 — Mantenimiento de niños real en `/kids`
 
-> **Status:** Draft
+> **Status:** Approved
 > **Depends on:** SPEC 09 (auth y protección de rutas), specs/database/10-rooms-and-children-tables.md (`rooms` y `children` aplicadas), specs/02-kids-and-profile.md, specs/04-add-kid-modal.md
 > **Date:** 2026-12-01
 > **Objective:** Reemplazar los datos hardcodeados de `/kids` por consultas reales a Supabase (niños agrupados por sala, con empty state y búsqueda funcional por nombre) y hacer funcionales el alta, edición y archivado desde la tarjeta y el modal `AddKidModal` mediante Server Actions, leyendo también el perfil `/kids/[id]` desde la base de datos.
