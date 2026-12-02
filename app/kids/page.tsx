@@ -10,6 +10,7 @@ type KidRow = {
   full_name: string;
   birth_date: string;
   allergy_tags: string[];
+  medical_notes: string | null;
   room_id: string;
 };
 
@@ -33,7 +34,7 @@ export default async function KidsPage() {
     supabase.from("rooms").select("id, name").order("name"),
     supabase
       .from("children")
-      .select("id, full_name, birth_date, allergy_tags, room_id")
+      .select("id, full_name, birth_date, allergy_tags, medical_notes, room_id")
       .eq("status", "active")
       .order("full_name"),
   ]);
@@ -51,6 +52,7 @@ export default async function KidsPage() {
     fullName: kid.full_name,
     birthDate: kid.birth_date,
     allergyTags: kid.allergy_tags ?? [],
+    medicalNotes: kid.medical_notes ?? "",
     roomId: kid.room_id,
   }));
 

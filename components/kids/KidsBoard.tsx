@@ -3,7 +3,10 @@
 import KidCard from "@/components/kids/KidCard";
 import KidsRoomDivider from "@/components/kids/KidsRoomDivider";
 import KidsSearchBar from "@/components/kids/KidsSearchBar";
+import AddKidModal from "@/components/kids/AddKidModal";
+import type { KidInitialValues } from "@/components/kids/AddKidModal";
 import { kidAge, kidAvatar } from "@/utils/kids";
+import { useState } from "react";
 
 export type Room = { id: string; name: string };
 
@@ -12,6 +15,7 @@ export type Kid = {
   fullName: string;
   birthDate: string;
   allergyTags: string[];
+  medicalNotes: string;
   roomId: string;
 };
 
@@ -22,6 +26,18 @@ type KidsBoardProps = {
 };
 
 export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
+  const [editingKid, setEditingKid] = useState<Kid | null>(null);
+
+  const initialValues: KidInitialValues | undefined = editingKid
+    ? {
+        fullName: editingKid.fullName,
+        birthDate: editingKid.birthDate,
+        roomId: editingKid.roomId,
+        allergies: editingKid.allergyTags.join(", "),
+        medicalNotes: editingKid.medicalNotes,
+      }
+    : undefined;
+
   return (
     <>
       <KidsSearchBar />
@@ -73,6 +89,7 @@ export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
                           ? { label: allergy.toUpperCase(), variant: "allergy" }
                           : undefined
                       }
+                      onEdit={() => setEditingKid(kid)}
                     />
                   );
                 })}
@@ -81,6 +98,16 @@ export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
           </section>
         );
       })}
+
+      {editingKid ? (
+        <AddKidModal
+          rooms={rooms}
+          defaultRoomId={editingKid.roomId}
+          kidId={editingKid.id}
+          initialValues={initialValues}
+          onClose={() => setEditingKid(null)}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import AddKidModal from "@/components/kids/AddKidModal";
+import AddKidButton from "@/components/kids/AddKidButton";
 
 type KidsHeaderProps = {
   rooms: { id: string; name: string }[];
@@ -40,7 +40,7 @@ export default function KidsHeader({ rooms, defaultRoomId }: KidsHeaderProps) {
           Niños
         </h1>
       </div>
-      <AddKidModal rooms={rooms} defaultRoomId={defaultRoomId} />
+      <AddKidButton rooms={rooms} defaultRoomId={defaultRoomId} />
     </div>
   );
 }
