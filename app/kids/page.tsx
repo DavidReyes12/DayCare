@@ -1,16 +1,9 @@
-import KidCard from "@/components/kids/KidCard";
+import KidsBoard from "@/components/kids/KidsBoard";
+import type { Kid, Room } from "@/components/kids/KidsBoard";
 import KidsHeader from "@/components/kids/KidsHeader";
-import KidsRoomDivider from "@/components/kids/KidsRoomDivider";
-import KidsSearchBar from "@/components/kids/KidsSearchBar";
 import Sidebar from "@/components/layout/Sidebar";
 import { createClient } from "@/utils/supabase/server";
-import { kidAge, kidAvatar } from "@/utils/kids";
 import { io } from "next/cache";
-
-type Room = {
-  id: string;
-  name: string;
-};
 
 type KidRow = {
   id: string;
@@ -42,7 +35,13 @@ export default async function KidsPage() {
   await io();
 
   const roomList: Room[] = rooms ?? [];
-  const kids: KidRow[] = children ?? [];
+  const kids: Kid[] = (children ?? []).map((kid: KidRow) => ({
+    id: kid.id,
+    fullName: kid.full_name,
+    birthDate: kid.birth_date,
+    allergyTags: kid.allergy_tags ?? [],
+    roomId: kid.room_id,
+  }));
 
   return (
     <div
@@ -76,66 +75,7 @@ export default async function KidsPage() {
         >
           <KidsHeader />
 
-          <KidsSearchBar />
-
-          {roomList.map((room) => {
-            const roomKids = kids.filter((kid) => kid.room_id === room.id);
-
-            return (
-              <section key={room.id} style={{ marginBottom: 26 }}>
-                <KidsRoomDivider
-                  roomLabel={`SALA ${room.name.toUpperCase()}`}
-                  kidCount={roomKids.length}
-                />
-
-                {roomKids.length === 0 ? (
-                  <p
-                    style={{
-                      margin: 0,
-                      padding: "14px 16px",
-                      color: "#A89A8B",
-                      fontSize: 14,
-                    }}
-                  >
-                    Aún no hay niños en esta sala
-                  </p>
-                ) : (
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(2, 1fr)",
-                      gap: 14,
-                    }}
-                  >
-                    {roomKids.map((kid) => {
-                      const avatar = kidAvatar(kid.full_name);
-                      const allergy = kid.allergy_tags[0];
-
-                      return (
-                        <KidCard
-                          key={kid.id}
-                          id={kid.id}
-                          name={kid.full_name}
-                          avatarLetter={avatar.avatarLetter}
-                          avatarBg={avatar.avatarBg}
-                          avatarColor={avatar.avatarColor}
-                          meta={`${kidAge(kid.birth_date)} años`}
-                          badge={
-                            allergy
-                              ? {
-                                  label: allergy.toUpperCase(),
-                                  variant: "allergy",
-                                }
-                              : undefined
-                          }
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+          <KidsBoard rooms={roomList} kids={kids} />
         </div>
       </main>
     </div>
