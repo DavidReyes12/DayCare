@@ -1,4 +1,8 @@
+"use client";
+
+import { archiveKid } from "@/app/kids/actions";
 import Link from "next/link";
+import { useTransition } from "react";
 
 export type KidBadgeVariant = "allergy" | "action";
 
@@ -15,6 +19,7 @@ export type KidCardProps = {
   avatarColor: string;
   meta: string;
   badge?: KidCardBadge;
+  onEdit?: () => void;
 };
 
 const BADGE_STYLES: Record<KidBadgeVariant, { bg: string; color: string }> = {
@@ -30,10 +35,21 @@ export default function KidCard({
   avatarColor,
   meta,
   badge,
+  onEdit,
 }: KidCardProps) {
+  const [isPending, startTransition] = useTransition();
+
+  const handleArchive = () => {
+    if (!window.confirm(`¿Archivar a ${name}?`)) return;
+
+    startTransition(async () => {
+      const result = await archiveKid(id);
+      if (result.error) window.alert(result.error);
+    });
+  };
+
   return (
-    <Link
-      href={`/kids/${id}`}
+    <div
       className="kid"
       style={{
         display: "flex",
@@ -46,37 +62,49 @@ export default function KidCard({
         boxShadow: "0 4px 14px -12px rgba(120,90,60,.5)",
       }}
     >
-      <div
+      <Link
+        href={`/kids/${id}`}
         style={{
-          width: 48,
-          height: 48,
-          borderRadius: "50%",
-          background: avatarBg,
-          color: avatarColor,
-          fontFamily: "Fredoka",
-          fontWeight: 600,
-          fontSize: 19,
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
-          flex: "none",
+          gap: 14,
+          flex: 1,
+          minWidth: 0,
         }}
       >
-        {avatarLetter}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
+            width: 48,
+            height: 48,
+            borderRadius: "50%",
+            background: avatarBg,
+            color: avatarColor,
             fontFamily: "Fredoka",
             fontWeight: 600,
-            fontSize: 16,
-            color: "#3F362E",
+            fontSize: 19,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flex: "none",
           }}
         >
-          {name}
+          {avatarLetter}
         </div>
-        <div style={{ fontSize: 13, color: "#A89A8B" }}>{meta}</div>
-      </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div
+            style={{
+              fontFamily: "Fredoka",
+              fontWeight: 600,
+              fontSize: 16,
+              color: "#3F362E",
+            }}
+          >
+            {name}
+          </div>
+          <div style={{ fontSize: 13, color: "#A89A8B" }}>{meta}</div>
+        </div>
+      </Link>
+
       {badge ? (
         <span
           style={{
@@ -91,21 +119,81 @@ export default function KidCard({
         >
           {badge.label}
         </span>
-      ) : (
-        <svg
-          style={{ flex: "none" }}
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#CBB89F"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      ) : null}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 4, flex: "none" }}>
+        {onEdit ? (
+          <button
+            type="button"
+            onClick={onEdit}
+            aria-label={`Editar a ${name}`}
+            title="Editar"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 30,
+              height: 30,
+              borderRadius: 9,
+              border: "none",
+              background: "transparent",
+              color: "#94887B",
+              cursor: "pointer",
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+            </svg>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={handleArchive}
+          disabled={isPending}
+          aria-label={`Archivar a ${name}`}
+          title="Archivar"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 30,
+            height: 30,
+            borderRadius: 9,
+            border: "none",
+            background: "transparent",
+            color: "#94887B",
+            cursor: isPending ? "wait" : "pointer",
+            opacity: isPending ? 0.4 : 1,
+          }}
         >
-          <path d="m9 18 6-6-6-6" />
-        </svg>
-      )}
-    </Link>
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6v14H5V6" />
+            <path d="M10 11v5M14 11v5" />
+          </svg>
+        </button>
+      </div>
+    </div>
   );
 }
