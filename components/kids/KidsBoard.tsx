@@ -25,8 +25,20 @@ type KidsBoardProps = {
   today: string;
 };
 
+const normalizeName = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
 export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
   const [editingKid, setEditingKid] = useState<Kid | null>(null);
+  const [query, setQuery] = useState("");
+
+  const normalizedQuery = normalizeName(query.trim());
+  const filteredKids = normalizedQuery
+    ? kids.filter((kid) => normalizeName(kid.fullName).includes(normalizedQuery))
+    : kids;
 
   const initialValues: KidInitialValues | undefined = editingKid
     ? {
@@ -40,10 +52,10 @@ export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
 
   return (
     <>
-      <KidsSearchBar />
+      <KidsSearchBar onChange={setQuery} />
 
       {rooms.map((room) => {
-        const roomKids = kids.filter((kid) => kid.roomId === room.id);
+        const roomKids = filteredKids.filter((kid) => kid.roomId === room.id);
 
         return (
           <section key={room.id} style={{ marginBottom: 26 }}>
