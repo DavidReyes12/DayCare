@@ -21,13 +21,21 @@ export function kidAvatar(name: string) {
   };
 }
 
-export function kidAge(birthDate: string): number {
-  const birth = new Date(`${birthDate}T00:00:00`);
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDiff = today.getMonth() - birth.getMonth();
+/**
+ * Completed years between two ISO dates ('YYYY-MM-DD'). Pure on purpose: the
+ * caller passes "today", so Client Components never read the clock while
+ * rendering (cacheComponents forbids unstable values during prerendering).
+ */
+export function kidAge(birthDate: string, today: string): number {
+  const [birthYear, birthMonth, birthDay] = birthDate.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
 
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+  let age = todayYear - birthYear;
+
+  if (
+    todayMonth < birthMonth ||
+    (todayMonth === birthMonth && todayDay < birthDay)
+  ) {
     age -= 1;
   }
 

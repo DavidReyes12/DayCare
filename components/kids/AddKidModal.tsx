@@ -1,46 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createKid } from "@/app/kids/actions";
+import { useActionState, useEffect, useState } from "react";
 
-type RoomName = "Soles" | "Lunas" | "Estrellas";
+type RoomOption = { id: string; name: string };
 
 type AddKidFormState = {
   fullName: string;
   birthDate: string;
-  room: RoomName;
+  roomId: string;
   allergies: string;
   medicalNotes: string;
 };
 
-const ROOMS: RoomName[] = ["Soles", "Lunas", "Estrellas"];
-
-const INITIAL_FORM: AddKidFormState = {
-  fullName: "",
-  birthDate: "",
-  room: "Soles",
-  allergies: "",
-  medicalNotes: "",
+type AddKidModalProps = {
+  rooms: RoomOption[];
+  defaultRoomId: string;
 };
-
-export function formatBirthDateInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-}
-
-export function isValidBirthDate(value: string): boolean {
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return false;
-  const [day, month, year] = value.split("/").map((part) => Number(part));
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > 31) return false;
-  const date = new Date(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
-}
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -61,37 +37,60 @@ const labelStyle: React.CSSProperties = {
   display: "block",
 };
 
-export default function AddKidModal() {
+export default function AddKidModal({ rooms, defaultRoomId }: AddKidModalProps) {
+  const [state, formAction, isPending] = useActionState(createKid, {
+    error: null,
+  });
   const [isOpen, setIsOpen] = useState(false);
-  const [form, setForm] = useState<AddKidFormState>(INITIAL_FORM);
+  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState<AddKidFormState>({
+    fullName: "",
+    birthDate: "",
+    roomId: defaultRoomId,
+    allergies: "",
+    medicalNotes: "",
+  });
+
+  const emptyForm = (): AddKidFormState => ({
+    fullName: "",
+    birthDate: "",
+    roomId: defaultRoomId,
+    allergies: "",
+    medicalNotes: "",
+  });
 
   const close = () => {
     setIsOpen(false);
-    setForm(INITIAL_FORM);
+    setSubmitted(false);
+    setForm(emptyForm());
+  };
+
+  const openModal = () => {
+    setSubmitted(false);
+    setForm(emptyForm());
+    setIsOpen(true);
   };
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        close();
+        setIsOpen(false);
+        setSubmitted(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  // Close only when the last submit succeeded: a derived value, no effect.
+  const isSaved = submitted && !isPending && state.error === null;
+  const showModal = isOpen && !isSaved;
 
   const canSave =
     form.fullName.trim() !== "" &&
-    isValidBirthDate(form.birthDate) &&
-    form.room.trim() !== "";
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSave) return;
-    close();
-  };
+    form.birthDate !== "" &&
+    form.roomId !== "";
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) {
@@ -103,7 +102,7 @@ export default function AddKidModal() {
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={openModal}
         style={{
           display: "flex",
           alignItems: "center",
@@ -134,7 +133,7 @@ export default function AddKidModal() {
         Agregar niño
       </button>
 
-      {isOpen ? (
+      {showModal ? (
         <div
           onClick={handleBackdropClick}
           style={{
@@ -159,7 +158,10 @@ export default function AddKidModal() {
               overflow: "hidden",
             }}
           >
-            <form onSubmit={handleSubmit}>
+            <form
+              action={formAction}
+              onSubmit={() => setSubmitted(true)}
+            >
               <div
                 style={{
                   display: "flex",
@@ -196,27 +198,29 @@ export default function AddKidModal() {
                 </span>
                 <button
                   type="submit"
-                  disabled={!canSave}
+                  disabled={!canSave || isPending}
                   style={{
                     color: "#D9583C",
                     fontWeight: 800,
                     fontSize: 15,
                     background: "none",
                     border: "none",
-                    cursor: canSave ? "pointer" : "not-allowed",
+                    cursor: canSave && !isPending ? "pointer" : "not-allowed",
                     padding: 0,
-                    opacity: canSave ? 1 : 0.5,
+                    opacity: canSave && !isPending ? 1 : 0.5,
                   }}
                 >
-                  Guardar
+                  {isPending ? "Guardando…" : "Guardar"}
                 </button>
               </div>
 
               <div style={{ padding: "24px 26px" }}>
-                <label style={labelStyle}>
+                <label htmlFor="kid-full-name" style={labelStyle}>
                   NOMBRE COMPLETO *
                 </label>
                 <input
+                  id="kid-full-name"
+                  name="full_name"
                   value={form.fullName}
                   onChange={(event) =>
                     setForm((prev) => ({ ...prev, fullName: event.target.value }))
@@ -234,44 +238,36 @@ export default function AddKidModal() {
                   }}
                 >
                   <div style={{ flex: 1 }}>
-                    <label style={labelStyle}>
+                    <label htmlFor="kid-birth-date" style={labelStyle}>
                       FECHA DE NACIMIENTO *
                     </label>
                     <input
+                      id="kid-birth-date"
+                      name="birth_date"
+                      type="date"
                       value={form.birthDate}
                       onChange={(event) =>
                         setForm((prev) => ({
                           ...prev,
-                          birthDate: formatBirthDateInput(event.target.value),
+                          birthDate: event.target.value,
                         }))
                       }
                       required
-                      inputMode="numeric"
-                      maxLength={10}
-                      pattern="\\d{2}/\\d{2}/\\d{4}"
-                      title="Formato dd/mm/aaaa"
-                      aria-invalid={
-                        form.birthDate !== "" && !isValidBirthDate(form.birthDate)
-                      }
-                      placeholder="dd/mm/aaaa"
-                      style={{
-                        ...inputStyle,
-                        borderColor:
-                          form.birthDate !== "" &&
-                          !isValidBirthDate(form.birthDate)
-                            ? "#D9583C"
-                            : "#EADFD0",
-                      }}
+                      style={inputStyle}
                     />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <label style={labelStyle}>SALA *</label>
+                    <label htmlFor="kid-room" style={labelStyle}>
+                      SALA *
+                    </label>
                     <select
-                      value={form.room}
+                      id="kid-room"
+                      name="room_id"
+                      value={form.roomId}
                       onChange={(event) =>
                         setForm((prev) => ({
                           ...prev,
-                          room: event.target.value as RoomName,
+                          roomId: event.target.value,
                         }))
                       }
                       required
@@ -281,27 +277,38 @@ export default function AddKidModal() {
                         cursor: "pointer",
                       }}
                     >
-                      {ROOMS.map((room) => (
-                        <option key={room} value={room}>
-                          {room}
+                      {rooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                          {room.name}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <label style={labelStyle}>ALERGIAS (ETIQUETAS)</label>
+                <label htmlFor="kid-allergies" style={labelStyle}>
+                  ALERGIAS (ETIQUETAS)
+                </label>
                 <input
+                  id="kid-allergies"
+                  name="allergies"
                   value={form.allergies}
                   onChange={(event) =>
-                    setForm((prev) => ({ ...prev, allergies: event.target.value }))
+                    setForm((prev) => ({
+                      ...prev,
+                      allergies: event.target.value,
+                    }))
                   }
                   placeholder="Ej. Maní, Lactosa"
                   style={{ ...inputStyle, marginBottom: 18 }}
                 />
 
-                <label style={labelStyle}>NOTAS MÉDICAS</label>
+                <label htmlFor="kid-medical-notes" style={labelStyle}>
+                  NOTAS MÉDICAS
+                </label>
                 <textarea
+                  id="kid-medical-notes"
+                  name="medical_notes"
                   value={form.medicalNotes}
                   onChange={(event) =>
                     setForm((prev) => ({
@@ -318,6 +325,20 @@ export default function AddKidModal() {
                     fontFamily: "inherit",
                   }}
                 />
+
+                {state.error ? (
+                  <p
+                    role="alert"
+                    style={{
+                      margin: "14px 0 0",
+                      color: "#C5413A",
+                      fontSize: 14,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {state.error}
+                  </p>
+                ) : null}
               </div>
             </form>
           </div>

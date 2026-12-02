@@ -18,9 +18,10 @@ export type Kid = {
 type KidsBoardProps = {
   rooms: Room[];
   kids: Kid[];
+  today: string;
 };
 
-export default function KidsBoard({ rooms, kids }: KidsBoardProps) {
+export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
   return (
     <>
       <KidsSearchBar />
@@ -66,7 +67,7 @@ export default function KidsBoard({ rooms, kids }: KidsBoardProps) {
                       avatarLetter={avatar.avatarLetter}
                       avatarBg={avatar.avatarBg}
                       avatarColor={avatar.avatarColor}
-                      meta={`${kidAge(kid.birthDate)} años`}
+                      meta={`${kidAge(kid.birthDate, today)} años`}
                       badge={
                         allergy
                           ? { label: allergy.toUpperCase(), variant: "allergy" }

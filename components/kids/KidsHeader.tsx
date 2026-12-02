@@ -1,6 +1,11 @@
 import AddKidModal from "@/components/kids/AddKidModal";
 
-export default function KidsHeader() {
+type KidsHeaderProps = {
+  rooms: { id: string; name: string }[];
+  defaultRoomId: string;
+};
+
+export default function KidsHeader({ rooms, defaultRoomId }: KidsHeaderProps) {
   return (
     <div
       style={{
@@ -35,7 +40,7 @@ export default function KidsHeader() {
           Niños
         </h1>
       </div>
-      <AddKidModal />
+      <AddKidModal rooms={rooms} defaultRoomId={defaultRoomId} />
     </div>
   );
 }

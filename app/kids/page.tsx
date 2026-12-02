@@ -3,7 +3,7 @@ import type { Kid, Room } from "@/components/kids/KidsBoard";
 import KidsHeader from "@/components/kids/KidsHeader";
 import Sidebar from "@/components/layout/Sidebar";
 import { createClient } from "@/utils/supabase/server";
-import { io } from "next/cache";
+import { connection } from "next/server";
 
 type KidRow = {
   id: string;
@@ -13,6 +13,10 @@ type KidRow = {
   room_id: string;
 };
 
+// The list depends on session cookies and today's date, so it cannot be
+// prerendered. Blocking navigation is fine: there is no static shell to show.
+export const instant = false;
+
 const currentUser = {
   name: "Caro Giménez",
   role: "Maestra · Soles",
@@ -20,6 +24,9 @@ const currentUser = {
 };
 
 export default async function KidsPage() {
+  // Ages are relative to today, so this page must render per request.
+  await connection();
+
   const supabase = await createClient();
 
   const [{ data: rooms }, { data: children }] = await Promise.all([
@@ -31,10 +38,14 @@ export default async function KidsPage() {
       .order("full_name"),
   ]);
 
-  // Ages are relative to today, so this page must render per request.
-  await io();
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const roomList: Room[] = rooms ?? [];
+  const defaultRoomId =
+    roomList.find((room) => room.name === "Soles")?.id ??
+    roomList[0]?.id ??
+    "";
   const kids: Kid[] = (children ?? []).map((kid: KidRow) => ({
     id: kid.id,
     fullName: kid.full_name,
@@ -73,9 +84,9 @@ export default async function KidsPage() {
             padding: "34px 40px 80px",
           }}
         >
-          <KidsHeader />
+          <KidsHeader rooms={roomList} defaultRoomId={defaultRoomId} />
 
-          <KidsBoard rooms={roomList} kids={kids} />
+          <KidsBoard rooms={roomList} kids={kids} today={today} />
         </div>
       </main>
     </div>
