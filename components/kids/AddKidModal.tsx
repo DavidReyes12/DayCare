@@ -1,46 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createKid, updateKid } from "@/app/kids/actions";
+import type { KidActionState } from "@/app/kids/actions";
+import { useActionState, useEffect, useState } from "react";
 
-type RoomName = "Soles" | "Lunas" | "Estrellas";
+type RoomOption = { id: string; name: string };
 
-type AddKidFormState = {
+export type KidInitialValues = {
   fullName: string;
   birthDate: string;
-  room: RoomName;
+  roomId: string;
   allergies: string;
   medicalNotes: string;
 };
 
-const ROOMS: RoomName[] = ["Soles", "Lunas", "Estrellas"];
+type AddKidFormState = KidInitialValues;
 
-const INITIAL_FORM: AddKidFormState = {
-  fullName: "",
-  birthDate: "",
-  room: "Soles",
-  allergies: "",
-  medicalNotes: "",
+type AddKidModalProps = {
+  rooms: RoomOption[];
+  defaultRoomId: string;
+  onClose: () => void;
+  kidId?: string;
+  initialValues?: KidInitialValues;
 };
-
-export function formatBirthDateInput(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-}
-
-export function isValidBirthDate(value: string): boolean {
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return false;
-  const [day, month, year] = value.split("/").map((part) => Number(part));
-  if (month < 1 || month > 12) return false;
-  if (day < 1 || day > 31) return false;
-  const date = new Date(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
-}
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -61,268 +43,256 @@ const labelStyle: React.CSSProperties = {
   display: "block",
 };
 
-export default function AddKidModal() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [form, setForm] = useState<AddKidFormState>(INITIAL_FORM);
-
-  const close = () => {
-    setIsOpen(false);
-    setForm(INITIAL_FORM);
-  };
+export default function AddKidModal({
+  rooms,
+  defaultRoomId,
+  onClose,
+  kidId,
+  initialValues,
+}: AddKidModalProps) {
+  const [state, formAction, isPending] = useActionState<KidActionState, FormData>(
+    kidId ? updateKid.bind(null, kidId) : createKid,
+    { error: null }
+  );
+  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState<AddKidFormState>(
+    () =>
+      initialValues ?? {
+        fullName: "",
+        birthDate: "",
+        roomId: defaultRoomId,
+        allergies: "",
+        medicalNotes: "",
+      }
+  );
 
   useEffect(() => {
-    if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        close();
-      }
+      if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (submitted && !isPending && state.error === null) onClose();
+  }, [submitted, isPending, state.error, onClose]);
 
   const canSave =
     form.fullName.trim() !== "" &&
-    isValidBirthDate(form.birthDate) &&
-    form.room.trim() !== "";
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSave) return;
-    close();
-  };
+    form.birthDate !== "" &&
+    form.roomId !== "";
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      close();
-    }
+    if (event.target === event.currentTarget) onClose();
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
+    <div
+      onClick={handleBackdropClick}
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(63,54,46,.45)",
+        zIndex: 50,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+      }}
+    >
+      <div
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "11px 18px",
-          borderRadius: 14,
-          background: "linear-gradient(180deg,#F4977E,#EE8164)",
-          color: "#fff",
-          fontWeight: 800,
-          fontSize: 14.5,
-          border: "none",
-          cursor: "pointer",
-          boxShadow: "0 8px 18px -8px rgba(238,129,100,.7)",
+          width: "100%",
+          maxWidth: 520,
+          background: "#FBF4EC",
+          border: "1px solid #ECE0D0",
+          borderRadius: 24,
+          boxShadow: "0 20px 50px -24px rgba(63,54,46,.35)",
+          overflow: "hidden",
         }}
       >
-        <svg
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        Agregar niño
-      </button>
-
-      {isOpen ? (
-        <div
-          onClick={handleBackdropClick}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(63,54,46,.45)",
-            zIndex: 50,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 24,
-          }}
-        >
+        <form action={formAction} onSubmit={() => setSubmitted(true)}>
           <div
             style={{
-              width: "100%",
-              maxWidth: 520,
-              background: "#FBF4EC",
-              border: "1px solid #ECE0D0",
-              borderRadius: 24,
-              boxShadow: "0 20px 50px -24px rgba(63,54,46,.35)",
-              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "20px 26px",
+              borderBottom: "1px solid #ECE0D0",
             }}
           >
-            <form onSubmit={handleSubmit}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "20px 26px",
-                  borderBottom: "1px solid #ECE0D0",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={close}
-                  style={{
-                    color: "#94887B",
-                    fontWeight: 700,
-                    fontSize: 15,
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
-                >
-                  Cancelar
-                </button>
-                <span
-                  style={{
-                    fontFamily: "Fredoka",
-                    fontWeight: 600,
-                    fontSize: 18,
-                    color: "#3F362E",
-                  }}
-                >
-                  Agregar niño
-                </span>
-                <button
-                  type="submit"
-                  disabled={!canSave}
-                  style={{
-                    color: "#D9583C",
-                    fontWeight: 800,
-                    fontSize: 15,
-                    background: "none",
-                    border: "none",
-                    cursor: canSave ? "pointer" : "not-allowed",
-                    padding: 0,
-                    opacity: canSave ? 1 : 0.5,
-                  }}
-                >
-                  Guardar
-                </button>
-              </div>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                color: "#94887B",
+                fontWeight: 700,
+                fontSize: 15,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              Cancelar
+            </button>
+            <span
+              style={{
+                fontFamily: "Fredoka",
+                fontWeight: 600,
+                fontSize: 18,
+                color: "#3F362E",
+              }}
+            >
+              {kidId ? "Editar niño" : "Agregar niño"}
+            </span>
+            <button
+              type="submit"
+              disabled={!canSave || isPending}
+              style={{
+                color: "#D9583C",
+                fontWeight: 800,
+                fontSize: 15,
+                background: "none",
+                border: "none",
+                cursor: canSave && !isPending ? "pointer" : "not-allowed",
+                padding: 0,
+                opacity: canSave && !isPending ? 1 : 0.5,
+              }}
+            >
+              {isPending ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
 
-              <div style={{ padding: "24px 26px" }}>
-                <label style={labelStyle}>
-                  NOMBRE COMPLETO *
+          <div style={{ padding: "24px 26px" }}>
+            <label htmlFor="kid-full-name" style={labelStyle}>
+              NOMBRE COMPLETO *
+            </label>
+            <input
+              id="kid-full-name"
+              name="full_name"
+              value={form.fullName}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, fullName: event.target.value }))
+              }
+              required
+              placeholder="Ej. Martina López"
+              style={{ ...inputStyle, marginBottom: 18 }}
+            />
+
+            <div
+              style={{
+                display: "flex",
+                gap: 14,
+                marginBottom: 18,
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <label htmlFor="kid-birth-date" style={labelStyle}>
+                  FECHA DE NACIMIENTO *
                 </label>
                 <input
-                  value={form.fullName}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, fullName: event.target.value }))
-                  }
-                  required
-                  placeholder="Ej. Martina López"
-                  style={{ ...inputStyle, marginBottom: 18 }}
-                />
-
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 14,
-                    marginBottom: 18,
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <label style={labelStyle}>
-                      FECHA DE NACIMIENTO *
-                    </label>
-                    <input
-                      value={form.birthDate}
-                      onChange={(event) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          birthDate: formatBirthDateInput(event.target.value),
-                        }))
-                      }
-                      required
-                      inputMode="numeric"
-                      maxLength={10}
-                      pattern="\\d{2}/\\d{2}/\\d{4}"
-                      title="Formato dd/mm/aaaa"
-                      aria-invalid={
-                        form.birthDate !== "" && !isValidBirthDate(form.birthDate)
-                      }
-                      placeholder="dd/mm/aaaa"
-                      style={{
-                        ...inputStyle,
-                        borderColor:
-                          form.birthDate !== "" &&
-                          !isValidBirthDate(form.birthDate)
-                            ? "#D9583C"
-                            : "#EADFD0",
-                      }}
-                    />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <label style={labelStyle}>SALA *</label>
-                    <select
-                      value={form.room}
-                      onChange={(event) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          room: event.target.value as RoomName,
-                        }))
-                      }
-                      required
-                      style={{
-                        ...inputStyle,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {ROOMS.map((room) => (
-                        <option key={room} value={room}>
-                          {room}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <label style={labelStyle}>ALERGIAS (ETIQUETAS)</label>
-                <input
-                  value={form.allergies}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, allergies: event.target.value }))
-                  }
-                  placeholder="Ej. Maní, Lactosa"
-                  style={{ ...inputStyle, marginBottom: 18 }}
-                />
-
-                <label style={labelStyle}>NOTAS MÉDICAS</label>
-                <textarea
-                  value={form.medicalNotes}
+                  id="kid-birth-date"
+                  name="birth_date"
+                  type="date"
+                  value={form.birthDate}
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
-                      medicalNotes: event.target.value,
+                      birthDate: event.target.value,
                     }))
                   }
-                  placeholder="Indicaciones, medicación, contactos…"
-                  style={{
-                    ...inputStyle,
-                    minHeight: 90,
-                    resize: "vertical",
-                    lineHeight: 1.5,
-                    fontFamily: "inherit",
-                  }}
+                  required
+                  style={inputStyle}
                 />
               </div>
-            </form>
+              <div style={{ flex: 1 }}>
+                <label htmlFor="kid-room" style={labelStyle}>
+                  SALA *
+                </label>
+                <select
+                  id="kid-room"
+                  name="room_id"
+                  value={form.roomId}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      roomId: event.target.value,
+                    }))
+                  }
+                  required
+                  style={{
+                    ...inputStyle,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {rooms.map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {room.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <label htmlFor="kid-allergies" style={labelStyle}>
+              ALERGIAS (ETIQUETAS)
+            </label>
+            <input
+              id="kid-allergies"
+              name="allergies"
+              value={form.allergies}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  allergies: event.target.value,
+                }))
+              }
+              placeholder="Ej. Maní, Lactosa"
+              style={{ ...inputStyle, marginBottom: 18 }}
+            />
+
+            <label htmlFor="kid-medical-notes" style={labelStyle}>
+              NOTAS MÉDICAS
+            </label>
+            <textarea
+              id="kid-medical-notes"
+              name="medical_notes"
+              value={form.medicalNotes}
+              onChange={(event) =>
+                setForm((prev) => ({
+                  ...prev,
+                  medicalNotes: event.target.value,
+                }))
+              }
+              placeholder="Indicaciones, medicación, contactos…"
+              style={{
+                ...inputStyle,
+                minHeight: 90,
+                resize: "vertical",
+                lineHeight: 1.5,
+                fontFamily: "inherit",
+              }}
+            />
+
+            {state.error ? (
+              <p
+                role="alert"
+                style={{
+                  margin: "14px 0 0",
+                  color: "#C5413A",
+                  fontSize: 14,
+                  fontWeight: 700,
+                }}
+              >
+                {state.error}
+              </p>
+            ) : null}
           </div>
-        </div>
-      ) : null}
-    </>
+        </form>
+      </div>
+    </div>
   );
 }

@@ -1,89 +1,22 @@
-import type { KidCardBadge } from "@/components/kids/KidCard";
-import KidCard from "@/components/kids/KidCard";
+import KidsBoard from "@/components/kids/KidsBoard";
+import type { Kid, Room } from "@/components/kids/KidsBoard";
 import KidsHeader from "@/components/kids/KidsHeader";
-import KidsRoomDivider from "@/components/kids/KidsRoomDivider";
-import KidsSearchBar from "@/components/kids/KidsSearchBar";
 import Sidebar from "@/components/layout/Sidebar";
+import { createClient } from "@/utils/supabase/server";
+import { connection } from "next/server";
 
-type KidListItem = {
+type KidRow = {
   id: string;
-  name: string;
-  avatarLetter: string;
-  avatarBg: string;
-  avatarColor: string;
-  meta: string;
-  badge?: KidCardBadge;
+  full_name: string;
+  birth_date: string;
+  allergy_tags: string[];
+  medical_notes: string | null;
+  room_id: string;
 };
 
-const KIDS: KidListItem[] = [
-  {
-    id: "mateo-fernandez",
-    name: "Mateo Fernández",
-    avatarLetter: "M",
-    avatarBg: "#A9D9E8",
-    avatarColor: "#1F7A93",
-    meta: "3 años · 2 padres vinculados",
-    badge: { label: "MANÍ", variant: "allergy" },
-  },
-  {
-    id: "sofia-mendez",
-    name: "Sofía Méndez",
-    avatarLetter: "S",
-    avatarBg: "#F4B8CC",
-    avatarColor: "#C44A7A",
-    meta: "2 años · 1 padre vinculado",
-  },
-  {
-    id: "benjamin-ruiz",
-    name: "Benjamín Ruiz",
-    avatarLetter: "B",
-    avatarBg: "#B9DEC4",
-    avatarColor: "#3E8B62",
-    meta: "3 años · 2 padres vinculados",
-  },
-  {
-    id: "valentina-soto",
-    name: "Valentina Soto",
-    avatarLetter: "V",
-    avatarBg: "#F4DC8E",
-    avatarColor: "#9A7B1E",
-    meta: "2 años · sin padres vinculados",
-    badge: { label: "VINCULAR", variant: "action" },
-  },
-  {
-    id: "tomas-diaz",
-    name: "Tomás Díaz",
-    avatarLetter: "T",
-    avatarBg: "#C9B6E8",
-    avatarColor: "#7B5FC0",
-    meta: "3 años · 1 padre vinculado",
-    badge: { label: "LACTOSA", variant: "allergy" },
-  },
-  {
-    id: "emma-castro",
-    name: "Emma Castro",
-    avatarLetter: "E",
-    avatarBg: "#F4B8CC",
-    avatarColor: "#C44A7A",
-    meta: "2 años · 1 padre vinculado",
-  },
-  {
-    id: "lucas-romero",
-    name: "Lucas Romero",
-    avatarLetter: "L",
-    avatarBg: "#A9D9E8",
-    avatarColor: "#1F7A93",
-    meta: "3 años · 1 padre vinculado",
-  },
-  {
-    id: "olivia-vega",
-    name: "Olivia Vega",
-    avatarLetter: "O",
-    avatarBg: "#B9DEC4",
-    avatarColor: "#3E8B62",
-    meta: "2 años · 1 padre vinculado",
-  },
-];
+// The list depends on session cookies and today's date, so it cannot be
+// prerendered. Blocking navigation is fine: there is no static shell to show.
+export const instant = false;
 
 const currentUser = {
   name: "Caro Giménez",
@@ -91,7 +24,38 @@ const currentUser = {
   avatarLetter: "C",
 };
 
-export default function KidsPage() {
+export default async function KidsPage() {
+  // Ages are relative to today, so this page must render per request.
+  await connection();
+
+  const supabase = await createClient();
+
+  const [{ data: rooms }, { data: children }] = await Promise.all([
+    supabase.from("rooms").select("id, name").order("name"),
+    supabase
+      .from("children")
+      .select("id, full_name, birth_date, allergy_tags, medical_notes, room_id")
+      .eq("status", "active")
+      .order("full_name"),
+  ]);
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const roomList: Room[] = rooms ?? [];
+  const defaultRoomId =
+    roomList.find((room) => room.name === "Soles")?.id ??
+    roomList[0]?.id ??
+    "";
+  const kids: Kid[] = (children ?? []).map((kid: KidRow) => ({
+    id: kid.id,
+    fullName: kid.full_name,
+    birthDate: kid.birth_date,
+    allergyTags: kid.allergy_tags ?? [],
+    medicalNotes: kid.medical_notes ?? "",
+    roomId: kid.room_id,
+  }));
+
   return (
     <div
       style={{
@@ -122,32 +86,9 @@ export default function KidsPage() {
             padding: "34px 40px 80px",
           }}
         >
-          <KidsHeader />
+          <KidsHeader rooms={roomList} defaultRoomId={defaultRoomId} />
 
-          <KidsSearchBar />
-
-          <KidsRoomDivider roomLabel="SALA SOLES" kidCount={KIDS.length} />
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: 14,
-            }}
-          >
-            {KIDS.map((kid) => (
-              <KidCard
-                key={kid.id}
-                id={kid.id}
-                name={kid.name}
-                avatarLetter={kid.avatarLetter}
-                avatarBg={kid.avatarBg}
-                avatarColor={kid.avatarColor}
-                meta={kid.meta}
-                badge={kid.badge}
-              />
-            ))}
-          </div>
+          <KidsBoard rooms={roomList} kids={kids} today={today} />
         </div>
       </main>
     </div>

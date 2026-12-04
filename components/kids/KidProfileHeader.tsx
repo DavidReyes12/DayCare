@@ -1,4 +1,4 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 
 type KidProfileHeaderProps = {
   name: string;
@@ -6,7 +6,7 @@ type KidProfileHeaderProps = {
   avatarLetter: string;
   avatarBg: string;
   avatarColor: string;
-  editHref: string;
+  actions?: ReactNode;
 };
 
 export default function KidProfileHeader({
@@ -15,7 +15,7 @@ export default function KidProfileHeader({
   avatarLetter,
   avatarBg,
   avatarColor,
-  editHref,
+  actions,
 }: KidProfileHeaderProps) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
@@ -53,20 +53,9 @@ export default function KidProfileHeader({
           {subtitle}
         </p>
       </div>
-      <Link
-        href={editHref}
-        style={{
-          border: "1.5px solid #ECE0D0",
-          background: "#FFFDF9",
-          color: "#6E6359",
-          fontWeight: 700,
-          fontSize: 14,
-          padding: "9px 16px",
-          borderRadius: 12,
-        }}
-      >
-        Editar
-      </Link>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {actions}
+      </div>
     </div>
   );
 }

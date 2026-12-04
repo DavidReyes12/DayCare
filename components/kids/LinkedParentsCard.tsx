@@ -137,6 +137,12 @@ export default function LinkedParentsCard({
             </div>
           ))}
 
+          {parents.length === 0 ? (
+            <p style={{ margin: 0, color: "#A89A8B", fontSize: 14 }}>
+              Sin padres vinculados
+            </p>
+          ) : null}
+
           <LinkParentModal kidName={kidName} />
         </div>
       </div>

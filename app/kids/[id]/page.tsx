@@ -1,100 +1,193 @@
-import type { KidInfoRow } from "@/components/kids/KidInfoCard";
-import type { LinkedParent } from "@/components/kids/LinkedParentsCard";
+import type { KidInitialValues } from "@/components/kids/AddKidModal";
+import ArchiveKidButton from "@/components/kids/ArchiveKidButton";
+import EditKidButton from "@/components/kids/EditKidButton";
 import KidAllergyAlert from "@/components/kids/KidAllergyAlert";
 import KidInfoCard from "@/components/kids/KidInfoCard";
+import type { KidInfoRow } from "@/components/kids/KidInfoCard";
 import KidProfileHeader from "@/components/kids/KidProfileHeader";
 import LinkedParentsCard from "@/components/kids/LinkedParentsCard";
 import Sidebar from "@/components/layout/Sidebar";
+import { createClient } from "@/utils/supabase/server";
+import { kidAge, kidAvatar } from "@/utils/kids";
 import Link from "next/link";
-import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
-type KidListItem = {
+type KidProfileRow = {
   id: string;
-  name: string;
-  avatarLetter: string;
-  avatarBg: string;
-  avatarColor: string;
-  meta: string;
+  full_name: string;
+  birth_date: string;
+  enrolled_at: string;
+  medical_notes: string | null;
+  allergy_tags: string[];
+  room: { id: string; name: string } | null;
 };
 
-const KIDS: KidListItem[] = [
-  { id: "mateo-fernandez", name: "Mateo Fernández", avatarLetter: "M", avatarBg: "#A9D9E8", avatarColor: "#1F7A93", meta: "3 años · 2 padres vinculados" },
-  { id: "sofia-mendez", name: "Sofía Méndez", avatarLetter: "S", avatarBg: "#F4B8CC", avatarColor: "#C44A7A", meta: "2 años · 1 padre vinculado" },
-  { id: "benjamin-ruiz", name: "Benjamín Ruiz", avatarLetter: "B", avatarBg: "#B9DEC4", avatarColor: "#3E8B62", meta: "3 años · 2 padres vinculados" },
-  { id: "valentina-soto", name: "Valentina Soto", avatarLetter: "V", avatarBg: "#F4DC8E", avatarColor: "#9A7B1E", meta: "2 años · sin padres vinculados" },
-  { id: "tomas-diaz", name: "Tomás Díaz", avatarLetter: "T", avatarBg: "#C9B6E8", avatarColor: "#7B5FC0", meta: "3 años · 1 padre vinculado" },
-  { id: "emma-castro", name: "Emma Castro", avatarLetter: "E", avatarBg: "#F4B8CC", avatarColor: "#C44A7A", meta: "2 años · 1 padre vinculado" },
-  { id: "lucas-romero", name: "Lucas Romero", avatarLetter: "L", avatarBg: "#A9D9E8", avatarColor: "#1F7A93", meta: "3 años · 1 padre vinculado" },
-  { id: "olivia-vega", name: "Olivia Vega", avatarLetter: "O", avatarBg: "#B9DEC4", avatarColor: "#3E8B62", meta: "2 años · 1 padre vinculado" },
-];
+const currentUser = {
+  name: "Caro Giménez",
+  role: "Maestra · Soles",
+  avatarLetter: "C",
+};
 
-const FALLBACK_KID: KidListItem = KIDS[0];
-const FALLBACK_ROOM = "Sala Soles";
-const ALLERGY_NOTE = "Alergia al maní. Evitar frutos secos. Lleva inhalador en la mochila.";
+const formatDate = (isoDate: string) =>
+  new Date(`${isoDate}T00:00:00`).toLocaleDateString("es", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 
-const INFO_ROWS: KidInfoRow[] = [
-  { label: "Fecha de nacimiento", value: "12 mar 2022" },
-  { label: "Sala", value: "Soles" },
-  { label: "Ingreso", value: "feb 2025" },
-];
+// Depends on session cookies and today's date, so it cannot be prerendered.
+export const instant = false;
 
-const LINKED_PARENTS: LinkedParent[] = [
-  { name: "Lucía Fernández", relationInfo: "Mamá · activa", avatarLetter: "L", avatarBg: "#C9B6E8", status: "ACTIVA" },
-  { name: "Diego Fernández", relationInfo: "Papá · invitación enviada", avatarLetter: "D", avatarBg: "#A9C7E8", status: "PENDIENTE" },
-];
+export default async function KidProfilePage({
+  params,
+}: PageProps<"/kids/[id]">) {
+  await connection();
 
-const currentUser = { name: "Caro Giménez", role: "Maestra · Soles", avatarLetter: "C" };
-const KIDS_BY_ID = new Map(KIDS.map((kid) => [kid.id, kid]));
-
-export function generateStaticParams() {
-  return KIDS.map((kid) => ({ id: kid.id }));
-}
-
-type KidProfilePageProps = PageProps<"/kids/[id]">;
-
-function ProfileFallback() {
-  return (
-    <div style={{ maxWidth: 820, width: "100%", margin: "0 auto", padding: "34px 40px 80px" }}>
-      <Link href="/kids" style={{ display: "flex", alignItems: "center", gap: 7, color: "#94887B", fontWeight: 700, fontSize: 14, marginBottom: 20 }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
-        Volver a Niños
-      </Link>
-      <div style={{ color: "#94887B", fontWeight: 700, fontSize: 14 }}>Cargando perfil…</div>
-    </div>
-  );
-}
-
-async function KidProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const kid = KIDS_BY_ID.get(id) ?? FALLBACK_KID;
-  const age = kid.meta.split(" · ")[0];
+  const supabase = await createClient();
 
-  return (
-    <div style={{ maxWidth: 820, width: "100%", margin: "0 auto", padding: "34px 40px 80px" }}>
-      <Link href="/kids" style={{ display: "flex", alignItems: "center", gap: 7, color: "#94887B", fontWeight: 700, fontSize: 14, marginBottom: 20 }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
-        Volver a Niños
-      </Link>
-      <div style={{ display: "flex", gap: 26, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 300, display: "flex", flexDirection: "column", gap: 18 }}>
-          <KidProfileHeader name={kid.name} subtitle={`${age} · ${FALLBACK_ROOM}`} avatarLetter={kid.avatarLetter} avatarBg={kid.avatarBg} avatarColor={kid.avatarColor} editHref="/agregar-nino" />
-          <KidAllergyAlert note={ALLERGY_NOTE} />
-          <KidInfoCard rows={INFO_ROWS} />
-        </div>
-        <LinkedParentsCard parents={LINKED_PARENTS} summaryHref="/resumen-dia" kidName={kid.name} />
-      </div>
-    </div>
-  );
-}
+  const [{ data }, { data: rooms }] = await Promise.all([
+    supabase
+      .from("children")
+      .select(
+        "id, full_name, birth_date, enrolled_at, medical_notes, allergy_tags, room:rooms(id, name)"
+      )
+      .eq("id", id)
+      .eq("status", "active")
+      .maybeSingle(),
+    supabase.from("rooms").select("id, name").order("name"),
+  ]);
 
-export default function KidProfilePage({ params }: KidProfilePageProps) {
+  const kid = data as KidProfileRow | null;
+
+  if (!kid) {
+    notFound();
+  }
+
+  const roomList: { id: string; name: string }[] = rooms ?? [];
+  const roomName = kid.room?.name ?? "Sin sala";
+  const avatar = kidAvatar(kid.full_name);
+  const allergyTags = kid.allergy_tags ?? [];
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const alertText = [
+    allergyTags.length > 0
+      ? `Alergias: ${allergyTags
+          .map((tag) => tag.charAt(0).toUpperCase() + tag.slice(1))
+          .join(", ")}`
+      : "",
+    kid.medical_notes ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const infoRows: KidInfoRow[] = [
+    { label: "Fecha de nacimiento", value: formatDate(kid.birth_date) },
+    { label: "Sala", value: roomName },
+    { label: "Ingreso", value: formatDate(kid.enrolled_at) },
+  ];
+
+  const initialValues: KidInitialValues = {
+    fullName: kid.full_name,
+    birthDate: kid.birth_date,
+    roomId: kid.room?.id ?? "",
+    allergies: allergyTags.join(", "),
+    medicalNotes: kid.medical_notes ?? "",
+  };
+
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "#F6ECDF" }}>
-      <Sidebar roomName="Sala Soles" user={{ ...currentUser, logoutHref: "/auth/signout" }} activeItem="kids" />
+      <Sidebar
+        roomName="Sala Soles"
+        user={{ ...currentUser, logoutHref: "/auth/signout" }}
+        activeItem="kids"
+      />
       <main style={{ flex: 1, minWidth: 0, height: "100vh", overflowY: "auto" }}>
-        <Suspense fallback={<ProfileFallback />}>
-          <KidProfile params={params} />
-        </Suspense>
+        <div
+          style={{
+            maxWidth: 820,
+            width: "100%",
+            margin: "0 auto",
+            padding: "34px 40px 80px",
+          }}
+        >
+          <Link
+            href="/kids"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+              color: "#94887B",
+              fontWeight: 700,
+              fontSize: 14,
+              marginBottom: 20,
+            }}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Volver a Niños
+          </Link>
+
+          <div
+            style={{
+              display: "flex",
+              gap: 26,
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+            }}
+          >
+            <div
+              style={{
+                flex: 1,
+                minWidth: 300,
+                display: "flex",
+                flexDirection: "column",
+                gap: 18,
+              }}
+            >
+              <KidProfileHeader
+                name={kid.full_name}
+                subtitle={`${kidAge(kid.birth_date, today)} años · Sala ${roomName}`}
+                avatarLetter={avatar.avatarLetter}
+                avatarBg={avatar.avatarBg}
+                avatarColor={avatar.avatarColor}
+                actions={
+                  <>
+                    <EditKidButton
+                      kidId={kid.id}
+                      rooms={roomList}
+                      initialValues={initialValues}
+                    />
+                    <ArchiveKidButton kidId={kid.id} name={kid.full_name} />
+                  </>
+                }
+              />
+
+              {alertText ? <KidAllergyAlert note={alertText} /> : null}
+
+              <KidInfoCard rows={infoRows} />
+            </div>
+
+            <LinkedParentsCard
+              parents={[]}
+              summaryHref="/resumen-dia"
+              kidName={kid.full_name}
+            />
+          </div>
+        </div>
       </main>
     </div>
   );

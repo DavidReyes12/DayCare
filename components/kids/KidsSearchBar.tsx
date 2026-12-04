@@ -1,4 +1,8 @@
-export default function KidsSearchBar() {
+type KidsSearchBarProps = {
+  onChange: (value: string) => void;
+};
+
+export default function KidsSearchBar({ onChange }: KidsSearchBarProps) {
   return (
     <div
       style={{
@@ -27,6 +31,7 @@ export default function KidsSearchBar() {
       </svg>
       <input
         placeholder="Buscar niño…"
+        onChange={(event) => onChange(event.target.value)}
         style={{
           flex: 1,
           border: "none",
