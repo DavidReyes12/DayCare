@@ -1,6 +1,6 @@
 # SPEC 11 — Mantenimiento de niños real en `/kids`
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 09 (auth y protección de rutas), specs/database/10-rooms-and-children-tables.md (`rooms` y `children` aplicadas), specs/02-kids-and-profile.md, specs/04-add-kid-modal.md
 > **Date:** 2026-12-01
 > **Objective:** Reemplazar los datos hardcodeados de `/kids` por consultas reales a Supabase (niños agrupados por sala, con empty state y búsqueda funcional por nombre) y hacer funcionales el alta, edición y archivado desde la tarjeta y el modal `AddKidModal` mediante Server Actions, leyendo también el perfil `/kids/[id]` desde la base de datos.
@@ -104,18 +104,18 @@ Contrato de navegación: `/kids` (grid por sala) ↔ `/kids/[id]` (uuid real) �
 
 ## Acceptance criteria
 
-- [ ] `/kids` renderiza un divider por cada sala real de la guardería (Estrellas, Lunas, Soles en orden alfabético) con su contador de niños `active`.
-- [ ] Con `children` vacía, cada sala muestra "Aún no hay niños en esta sala" y no hay datos hardcodeados en `app/kids/page.tsx`.
-- [ ] Crear un niño desde el modal lo persiste (fila real con `room_id`, `birth_date` ISO y `enrolled_at` = hoy), cierra el modal y aparece en su sala sin refresh.
-- [ ] "Maní, Lactosa" en el campo de alergias guarda `allergy_tags = ['mani', 'lactosa']` y la tarjeta muestra el badge "MANÍ".
-- [ ] El botón editar abre el modal prellenado; guardar actualiza la fila y `updated_at` se mueve.
-- [ ] Cambiar la sala de un niño desde el modal lo reubica bajo otro divider.
-- [ ] Archivar pide confirmación; el niño desaparece de `/kids` y de `/kids/[id]` (`notFound()`), pero la fila sigue en la base de datos con `status = 'archived'`.
-- [ ] `/kids/[id]` de un uuid real muestra nombre, edad, sala, ingreso y alergias correctos; un uuid desconocido o archivado responde con la página `not-found`.
-- [ ] La búsqueda "sof" filtra en vivo y coincide con "Sofía" sin distinguir mayúsculas ni acentos.
-- [ ] Sin sesión no hay acceso: `/kids` redirige a `/login` (lo cubre SPEC 09; se reverifica).
-- [ ] El flujo fallido muestra error en español y el modal no se cierra (por ejemplo, editar un niño archivado desde otra pestaña).
-- [ ] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores; no hay warnings de hidratación ni errores en consola en `/kids` ni en `/kids/[id]`.
+- [x] `/kids` renderiza un divider por cada sala real de la guardería (Estrellas, Lunas, Soles en orden alfabético) con su contador de niños `active`.
+- [x] Con `children` vacía, cada sala muestra "Aún no hay niños en esta sala" y no hay datos hardcodeados en `app/kids/page.tsx`.
+- [x] Crear un niño desde el modal lo persiste (fila real con `room_id`, `birth_date` ISO y `enrolled_at` = hoy), cierra el modal y aparece en su sala sin refresh.
+- [x] "Maní, Lactosa" en el campo de alergias guarda `allergy_tags = ['mani', 'lactosa']` y la tarjeta muestra el badge "MANÍ".
+- [x] El botón editar abre el modal prellenado; guardar actualiza la fila y `updated_at` se mueve.
+- [x] Cambiar la sala de un niño desde el modal lo reubica bajo otro divider.
+- [x] Archivar pide confirmación; el niño desaparece de `/kids` y de `/kids/[id]` (`notFound()`), pero la fila sigue en la base de datos con `status = 'archived'`.
+- [x] `/kids/[id]` de un uuid real muestra nombre, edad, sala, ingreso y alergias correctos; un uuid desconocido o archivado responde con la página `not-found`.
+- [x] La búsqueda "sof" filtra en vivo y coincide con "Sofía" sin distinguir mayúsculas ni acentos.
+- [x] Sin sesión no hay acceso: `/kids` redirige a `/login` (lo cubre SPEC 09; se reverifica).
+- [x] El flujo fallido muestra error en español y el modal no se cierra (por ejemplo, editar un niño archivado desde otra pestaña).
+- [x] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores; no hay warnings de hidratación ni errores en consola en `/kids` ni en `/kids/[id]`.
 
 ## Decisions
 
