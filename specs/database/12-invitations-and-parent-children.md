@@ -1,6 +1,6 @@
 # SPEC 12 — Tablas `parent_children` e `invitations` + enums y policies RLS de staff
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 08 (tabla `users` aplicada), specs/database/10 (tablas `rooms` y `children` aplicadas; schema objetivo: `../07-DB-Schema/opendaycare-database-schema.md`, tablas 5 y 6)
 > **Date:** 2026-12-05
 > **Objective:** Crear `public.parent_children` y `public.invitations` con los enums `relationship_type` e `invitation_status`, sus índices y policies RLS de lectura/alta para staff del propio daycare, para que la SPEC 13 pueda vincular padres a niños con datos reales.
@@ -160,14 +160,14 @@ Contrato con SPEC 13: la fila `invitations` guarda el `full_name`, `email` y `re
 
 ## Acceptance criteria
 
-- [ ] Existe una migración versionada en `supabase/migrations/` y aplicada en el proyecto remoto (`list_migrations` la muestra).
-- [ ] `public.relationship_type` tiene exactamente `father`, `mother`, `guardian`; `public.invitation_status` tiene `pending`, `accepted`, `expired`, `cancelled`.
-- [ ] `parent_children` tiene `UNIQUE (parent_id, child_id)`, columna `full_name NOT NULL` e índices en ambas FKs; `invitations` tiene `UNIQUE` en `code` e índices en `child_id` y `email`.
-- [ ] RLS habilitado en ambas tablas; solo existen las 3 policies `TO authenticated` de staff (select ×2, insert ×1); no hay policies de DELETE ni de `parent`.
-- [ ] Con sesión staff, `GET` REST sobre `parent_children` e `invitations` responde `[]` sin error de permisos.
-- [ ] Con anon key, `POST` sobre `invitations` no crea filas.
-- [ ] `invited_by = (select auth.uid())` en el `WITH CHECK`: una inserción con otro `invited_by` es rechazada.
-- [ ] `AGENTS.md` describe el estado nuevo (tablas, enums, policies pendientes para parent).
+- [x] Existe una migración versionada en `supabase/migrations/` y aplicada en el proyecto remoto (`list_migrations` la muestra).
+- [x] `public.relationship_type` tiene exactamente `father`, `mother`, `guardian`; `public.invitation_status` tiene `pending`, `accepted`, `expired`, `cancelled`.
+- [x] `parent_children` tiene `UNIQUE (parent_id, child_id)`, columna `full_name NOT NULL` e índices en ambas FKs; `invitations` tiene `UNIQUE` en `code` e índices en `child_id` y `email`.
+- [x] RLS habilitado en ambas tablas; solo existen las 3 policies `TO authenticated` de staff (select ×2, insert ×1); no hay policies de DELETE ni de `parent`.
+- [x] Con sesión staff, `GET` REST sobre `parent_children` e `invitations` responde `[]` sin error de permisos.
+- [x] Con anon key, `POST` sobre `invitations` no crea filas.
+- [x] `invited_by = (select auth.uid())` en el `WITH CHECK`: una inserción con otro `invited_by` es rechazada.
+- [x] `AGENTS.md` describe el estado nuevo (tablas, enums, policies pendientes para parent).
 
 ## Decisions
 
