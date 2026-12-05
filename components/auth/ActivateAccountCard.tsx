@@ -1,6 +1,41 @@
-import Link from "next/link";
+"use client";
 
-export default function ActivateAccountCard() {
+import { activateAccount, type LoginState } from "@/app/(auth)/actions";
+import Link from "next/link";
+import { useActionState } from "react";
+
+type InvitationPreview = {
+  kidName: string;
+  roomName: string;
+  avatarLetter: string;
+  avatarBg: string;
+  avatarColor: string;
+};
+
+type ActivateAccountCardProps = {
+  initialCode: string;
+  invitation: InvitationPreview | null;
+};
+
+const INITIAL_STATE: LoginState = { error: null };
+
+const fieldLabelStyle: React.CSSProperties = {
+  fontSize: 12,
+  fontWeight: 700,
+  letterSpacing: ".7px",
+  color: "#94887B",
+  marginBottom: 8,
+};
+
+export default function ActivateAccountCard({
+  initialCode,
+  invitation,
+}: ActivateAccountCardProps) {
+  const [state, formAction, isPending] = useActionState(
+    activateAccount,
+    INITIAL_STATE
+  );
+
   return (
     <>
       <div
@@ -54,193 +89,198 @@ export default function ActivateAccountCard() {
         la cuenta.
       </p>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          background: "#fff",
-          border: "1.5px solid #EADFD0",
-          borderRadius: 16,
-          padding: "14px 16px",
-          marginBottom: 22,
-        }}
-      >
+      {invitation ? (
         <div
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            background: "#A9D9E8",
-            color: "#1F7A93",
-            fontFamily: "Fredoka",
-            fontWeight: 600,
-            fontSize: 19,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
+            gap: 14,
+            background: "#fff",
+            border: "1.5px solid #EADFD0",
+            borderRadius: 16,
+            padding: "14px 16px",
+            marginBottom: 22,
           }}
         >
-          M
-        </div>
-        <div>
-          <div style={{ fontSize: 13, color: "#94887B" }}>
-            Te invitaron a seguir a
-          </div>
           <div
             style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              background: invitation.avatarBg,
+              color: invitation.avatarColor,
               fontFamily: "Fredoka",
               fontWeight: 600,
-              fontSize: 17,
-              color: "#3F362E",
+              fontSize: 19,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flex: "none",
             }}
           >
-            Mateo · Sala Soles
+            {invitation.avatarLetter}
+          </div>
+          <div>
+            <div style={{ fontSize: 13, color: "#94887B" }}>
+              Te invitaron a seguir a
+            </div>
+            <div
+              style={{
+                fontFamily: "Fredoka",
+                fontWeight: 600,
+                fontSize: 17,
+                color: "#3F362E",
+              }}
+            >
+              {invitation.kidName} · Sala {invitation.roomName}
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: ".7px",
-          color: "#94887B",
-          marginBottom: 8,
-        }}
-      >
-        CÓDIGO DE INVITACIÓN
-      </div>
-      <input
-        defaultValue="7K4P9"
-        style={{
-          width: "100%",
-          padding: "14px 16px",
-          borderRadius: 14,
-          border: "1.5px solid #EADFD0",
-          background: "#fff",
-          fontSize: 18,
-          letterSpacing: 3,
-          fontWeight: 700,
-          color: "#3F362E",
-          marginBottom: 18,
-          fontFamily: "Fredoka",
-        }}
-      />
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: ".7px",
-          color: "#94887B",
-          marginBottom: 8,
-        }}
-      >
-        EMAIL
-      </div>
-      <input
-        defaultValue="lucia.fernandez@gmail.com"
-        type="email"
-        style={{
-          width: "100%",
-          padding: "14px 16px",
-          borderRadius: 14,
-          border: "1.5px solid #EADFD0",
-          background: "#fff",
-          fontSize: 15,
-          color: "#3F362E",
-          marginBottom: 18,
-        }}
-      />
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: ".7px",
-          color: "#94887B",
-          marginBottom: 8,
-        }}
-      >
-        CREAR CONTRASEÑA
-      </div>
-      <input
-        type="password"
-        defaultValue="contraseña"
-        style={{
-          width: "100%",
-          padding: "14px 16px",
-          borderRadius: 14,
-          border: "1.5px solid #F2A78E",
-          background: "#fff",
-          fontSize: 15,
-          color: "#3F362E",
-          marginBottom: 18,
-        }}
-      />
-
-      <label
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          gap: 12,
-          background: "#FBF1D6",
-          borderRadius: 14,
-          padding: "14px 16px",
-          marginBottom: 24,
-          cursor: "pointer",
-        }}
-      >
-        <span
+      <form action={formAction}>
+        <label style={{ ...fieldLabelStyle, display: "block" }}>
+          CÓDIGO DE INVITACIÓN
+        </label>
+        <input
+          name="code"
+          defaultValue={initialCode}
+          required
+          maxLength={5}
+          autoComplete="one-time-code"
+          placeholder="ABC23"
           style={{
-            flex: "none",
-            width: 24,
-            height: 24,
-            borderRadius: 8,
-            background: "#5FB97E",
+            width: "100%",
+            padding: "14px 16px",
+            borderRadius: 14,
+            border: "1.5px solid #EADFD0",
+            background: "#fff",
+            fontSize: 18,
+            letterSpacing: 3,
+            fontWeight: 700,
+            color: "#3F362E",
+            marginBottom: 18,
+            fontFamily: "Fredoka",
+            textTransform: "uppercase",
+          }}
+        />
+
+        <label htmlFor="activate-email" style={{ ...fieldLabelStyle, display: "block" }}>
+          EMAIL
+        </label>
+        <input
+          id="activate-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="correo@ejemplo.com"
+          style={{
+            width: "100%",
+            padding: "14px 16px",
+            borderRadius: 14,
+            border: "1.5px solid #EADFD0",
+            background: "#fff",
+            fontSize: 15,
+            color: "#3F362E",
+            marginBottom: 18,
+          }}
+        />
+
+        <label htmlFor="activate-password" style={{ ...fieldLabelStyle, display: "block" }}>
+          CREAR CONTRASEÑA
+        </label>
+        <input
+          id="activate-password"
+          name="password"
+          type="password"
+          required
+          autoComplete="new-password"
+          placeholder="Mínimo 8 caracteres"
+          style={{
+            width: "100%",
+            padding: "14px 16px",
+            borderRadius: 14,
+            border: "1.5px solid #F2A78E",
+            background: "#fff",
+            fontSize: 15,
+            color: "#3F362E",
+            marginBottom: 18,
+          }}
+        />
+
+        <label
+          style={{
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginTop: 1,
+            alignItems: "flex-start",
+            gap: 12,
+            background: "#FBF1D6",
+            borderRadius: 14,
+            padding: "14px 16px",
+            marginBottom: 24,
+            cursor: "pointer",
           }}
         >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </span>
-        <span
-          style={{ fontSize: 14, color: "#8A7234", lineHeight: 1.45 }}
-        >
-          Autorizo a la guardería a tomar y compartir fotos de mi hijo dentro
-          de la app.
-        </span>
-      </label>
+          <input
+            type="checkbox"
+            name="consent"
+            required
+            style={{
+              flex: "none",
+              width: 24,
+              height: 24,
+              margin: 0,
+              marginTop: 1,
+              accentColor: "#5FB97E",
+              cursor: "pointer",
+            }}
+          />
+          <span style={{ fontSize: 14, color: "#8A7234", lineHeight: 1.45 }}>
+            Autorizo a la guardería a tomar y compartir fotos de mi hijo dentro
+            de la app.
+          </span>
+        </label>
 
-      <a
-        href="familia-feed.dc.html"
-        style={{
-          display: "block",
-          textAlign: "center",
-          width: "100%",
-          padding: 15,
-          borderRadius: 15,
-          background: "linear-gradient(180deg,#F4977E,#EE8164)",
-          color: "#fff",
-          fontWeight: 800,
-          fontSize: 16,
-          boxShadow: "0 10px 22px -8px rgba(238,129,100,.7)",
-        }}
-      >
-        Activar mi cuenta
-      </a>
+        {state.error ? (
+          <p
+            role="alert"
+            style={{
+              margin: "0 0 18px",
+              padding: "11px 14px",
+              borderRadius: 12,
+              background: "#FBE3DC",
+              color: "#B0432C",
+              fontSize: 13.5,
+              fontWeight: 700,
+            }}
+          >
+            {state.error}
+          </p>
+        ) : null}
+
+        <button
+          type="submit"
+          disabled={isPending}
+          style={{
+            display: "block",
+            textAlign: "center",
+            width: "100%",
+            padding: 15,
+            borderRadius: 15,
+            background: "linear-gradient(180deg,#F4977E,#EE8164)",
+            color: "#fff",
+            fontWeight: 800,
+            fontSize: 16,
+            border: "none",
+            boxShadow: "0 10px 22px -8px rgba(238,129,100,.7)",
+            cursor: isPending ? "wait" : "pointer",
+            opacity: isPending ? 0.7 : 1,
+          }}
+        >
+          {isPending ? "Activando…" : "Activar mi cuenta"}
+        </button>
+      </form>
+
       <p
         style={{
           textAlign: "center",

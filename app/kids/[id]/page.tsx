@@ -6,6 +6,10 @@ import KidInfoCard from "@/components/kids/KidInfoCard";
 import type { KidInfoRow } from "@/components/kids/KidInfoCard";
 import KidProfileHeader from "@/components/kids/KidProfileHeader";
 import LinkedParentsCard from "@/components/kids/LinkedParentsCard";
+import type {
+  LinkedParent,
+  PendingInvitation,
+} from "@/components/kids/LinkedParentsCard";
 import Sidebar from "@/components/layout/Sidebar";
 import { createClient } from "@/utils/supabase/server";
 import { kidAge, kidAvatar } from "@/utils/kids";
@@ -47,17 +51,29 @@ export default async function KidProfilePage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const [{ data }, { data: rooms }] = await Promise.all([
-    supabase
-      .from("children")
-      .select(
-        "id, full_name, birth_date, enrolled_at, medical_notes, allergy_tags, room:rooms(id, name)"
-      )
-      .eq("id", id)
-      .eq("status", "active")
-      .maybeSingle(),
-    supabase.from("rooms").select("id, name").order("name"),
-  ]);
+  const [{ data }, { data: rooms }, { data: parents }, { data: invitations }] =
+    await Promise.all([
+      supabase
+        .from("children")
+        .select(
+          "id, full_name, birth_date, enrolled_at, medical_notes, allergy_tags, room:rooms(id, name)"
+        )
+        .eq("id", id)
+        .eq("status", "active")
+        .maybeSingle(),
+      supabase.from("rooms").select("id, name").order("name"),
+      supabase
+        .from("parent_children")
+        .select("full_name, relationship")
+        .eq("child_id", id)
+        .order("created_at"),
+      supabase
+        .from("invitations")
+        .select("full_name, email, code, expires_at")
+        .eq("child_id", id)
+        .eq("status", "pending")
+        .order("created_at"),
+    ]);
 
   const kid = data as KidProfileRow | null;
 
@@ -97,6 +113,20 @@ export default async function KidProfilePage({
     allergies: allergyTags.join(", "),
     medicalNotes: kid.medical_notes ?? "",
   };
+
+  const linkedParents: LinkedParent[] = (parents ?? []).map((row) => ({
+    fullName: row.full_name,
+    relationship: row.relationship,
+  }));
+
+  const pendingInvitations: PendingInvitation[] = (invitations ?? []).map(
+    (row) => ({
+      fullName: row.full_name,
+      email: row.email,
+      code: row.code,
+      expiresAt: row.expires_at,
+    })
+  );
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "#F6ECDF" }}>
@@ -182,9 +212,10 @@ export default async function KidProfilePage({
             </div>
 
             <LinkedParentsCard
-              parents={[]}
-              summaryHref="/resumen-dia"
+              parents={linkedParents}
+              invitations={pendingInvitations}
               kidName={kid.full_name}
+              childId={kid.id}
             />
           </div>
         </div>

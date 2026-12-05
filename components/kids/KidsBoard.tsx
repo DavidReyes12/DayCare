@@ -17,6 +17,7 @@ export type Kid = {
   allergyTags: string[];
   medicalNotes: string;
   roomId: string;
+  parentsCount: number;
 };
 
 type KidsBoardProps = {
@@ -95,7 +96,11 @@ export default function KidsBoard({ rooms, kids, today }: KidsBoardProps) {
                       avatarLetter={avatar.avatarLetter}
                       avatarBg={avatar.avatarBg}
                       avatarColor={avatar.avatarColor}
-                      meta={`${kidAge(kid.birthDate, today)} años`}
+                      meta={`${kidAge(kid.birthDate, today)} años · ${kid.parentsCount} ${
+                        kid.parentsCount === 1
+                          ? "padre vinculado"
+                          : "padres vinculados"
+                      }`}
                       badge={
                         allergy
                           ? { label: allergy.toUpperCase(), variant: "allergy" }

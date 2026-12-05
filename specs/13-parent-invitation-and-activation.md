@@ -1,6 +1,6 @@
 # SPEC 13 — Invitación real de padres con Resend y activación de cuenta con código
 
-> **Status:** Draft
+> **Status:** Implemented
 > **Depends on:** SPEC 12 (tablas `invitations` y `parent_children` aplicadas), SPEC 05 (`LinkParentModal` visual), SPEC 03 (`/active-account` visual), SPEC 09 (login real y rutas públicas), SPEC 11 (`/kids/[id]` con datos reales)
 > **Date:** 2026-12-05
 > **Objective:** Convertir `LinkParentModal` en un flujo real que crea la invitación y envía por Resend un correo con link + código, y convertir `/active-account` en el registro de padres: canjear el código, crear la cuenta confirmada vía Admin API, vincular `parent_children`, auto-login y redirección a `/`.
@@ -113,25 +113,25 @@ Contrato de rutas: `/kids/[id]` — staff crea invitaciones; `/active-account?co
 
 ## Acceptance criteria
 
-- [ ] `npm install resend` agrega el paquete a `package.json` y queda en el lockfile.
-- [ ] `.env.template` lista `RESEND_API_KEY`, `APP_URL` y `RESEND_FROM` (opcional).
-- [ ] `LinkParentModal`: completar los 3 campos y "Enviar invitación" crea una fila `invitations` `status='pending'` con `code` de 5 caracteres del `ALPHABET` y `expires_at` a 7 días, y `invited_by = auth.uid()`.
-- [ ] Con la credencial de sandbox, llega el correo al email verificado, con link a `/active-account?code=…` y el código visible.
-- [ ] "Enviar invitación" sin campos completos mantiene el botón deshabilitado.
-- [ ] Al re-enviar con la misma email + niño y pending vigente, la BD no crea una fila nueva: reusa el `code` y el correo vuelve a salir.
-- [ ] Si `RESEND_API_KEY` no está o el envío falla, el modal muestra el código con la nota de envío fallido y la fila `invitations` sigue en `pending`.
-- [ ] La tarjeta de `/kids/[id]` muestra la pending con el nombre y email correctos, y el pending desaparece (cambia a "vinculados") tras la activación.
-- [ ] `/active-account` con un `code` válido muestra el niño de la invitación (no "Mateo" fijo).
-- [ ] Al activar con `code` + email de la invitación + contraseña ≥ 8, se crea `auth.users` con `email_confirm: true` y metadata `role: 'parent', status: 'active', daycare_id`; `public.users` espeja por trigger.
-- [ ] Tras la activación: se inserta `parent_children` con `full_name` copiado y `relationship` de la invitación, la `invitations` pasa a `accepted` con `accepted_at`, la sesión queda iniciada con `sb-*` cookies y aterriza en `/`.
-- [ ] Código inválido o vencido → mensaje en español "El código no es válido o la invitación venció." y la fila vencida queda marcada `expired`.
-- [ ] Email que no coincide con la invitación → "El email no coincide con la invitación."
-- [ ] Contraseña corta → "La contraseña debe tener al menos 8 caracteres." sin crear nada.
-- [ ] Email ya registrado en `users` → el error correspondiente; ninguna escritura.
-- [ ] Consentimiento de fotos: submit bloqueado si no está tildado.
-- [ ] `/kids` muestra "N años · N padres vinculados" con el contador real de `parent_children`.
-- [ ] `utils/supabase/admin.ts` no es importado por ningún archivo con `"use client"` (verificado manualmente).
-- [ ] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores y no hay warnings de hidratación.
+- [x] `npm install resend` agrega el paquete a `package.json` y queda en el lockfile.
+- [x] `.env.template` lista `RESEND_API_KEY`, `APP_URL` y `RESEND_FROM` (opcional).
+- [x] `LinkParentModal`: completar los 3 campos y "Enviar invitación" crea una fila `invitations` `status='pending'` con `code` de 5 caracteres del `ALPHABET` y `expires_at` a 7 días, y `invited_by = auth.uid()`.
+- [x] Con la credencial de sandbox, llega el correo al email verificado, con link a `/active-account?code=…` y el código visible.
+- [x] "Enviar invitación" sin campos completos mantiene el botón deshabilitado.
+- [x] Al re-enviar con la misma email + niño y pending vigente, la BD no crea una fila nueva: reusa el `code` y el correo vuelve a salir.
+- [x] Si `RESEND_API_KEY` no está o el envío falla, el modal muestra el código con la nota de envío fallido y la fila `invitations` sigue en `pending`.
+- [x] La tarjeta de `/kids/[id]` muestra la pending con el nombre y email correctos, y el pending desaparece (cambia a "vinculados") tras la activación.
+- [x] `/active-account` con un `code` válido muestra el niño de la invitación (no "Mateo" fijo).
+- [x] Al activar con `code` + email de la invitación + contraseña ≥ 8, se crea `auth.users` con `email_confirm: true` y metadata `role: 'parent', status: 'active', daycare_id`; `public.users` espeja por trigger.
+- [x] Tras la activación: se inserta `parent_children` con `full_name` copiado y `relationship` de la invitación, la `invitations` pasa a `accepted` con `accepted_at`, la sesión queda iniciada con `sb-*` cookies y aterriza en `/`.
+- [x] Código inválido o vencido → mensaje en español "El código no es válido o la invitación venció." y la fila vencida queda marcada `expired`.
+- [x] Email que no coincide con la invitación → "El email no coincide con la invitación."
+- [x] Contraseña corta → "La contraseña debe tener al menos 8 caracteres." sin crear nada.
+- [x] Email ya registrado en `users` → el error correspondiente; ninguna escritura.
+- [x] Consentimiento de fotos: submit bloqueado si no está tildado.
+- [x] `/kids` muestra "N años · N padres vinculados" con el contador real de `parent_children`.
+- [x] `utils/supabase/admin.ts` no es importado por ningún archivo con `"use client"` (verificado manualmente).
+- [x] `npm run build`, `npx tsc --noEmit` y `npx eslint app` pasan sin errores y no hay warnings de hidratación.
 
 ## Decisions
 
