@@ -30,14 +30,16 @@ export default async function KidsPage() {
 
   const supabase = await createClient();
 
-  const [{ data: rooms }, { data: children }] = await Promise.all([
-    supabase.from("rooms").select("id, name").order("name"),
-    supabase
-      .from("children")
-      .select("id, full_name, birth_date, allergy_tags, medical_notes, room_id")
-      .eq("status", "active")
-      .order("full_name"),
-  ]);
+  const [{ data: rooms }, { data: children }, { data: parentLinks }] =
+    await Promise.all([
+      supabase.from("rooms").select("id, name").order("name"),
+      supabase
+        .from("children")
+        .select("id, full_name, birth_date, allergy_tags, medical_notes, room_id")
+        .eq("status", "active")
+        .order("full_name"),
+      supabase.from("parent_children").select("child_id"),
+    ]);
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -47,6 +49,12 @@ export default async function KidsPage() {
     roomList.find((room) => room.name === "Soles")?.id ??
     roomList[0]?.id ??
     "";
+
+  const parentsByChild = new Map<string, number>();
+  for (const link of parentLinks ?? []) {
+    parentsByChild.set(link.child_id, (parentsByChild.get(link.child_id) ?? 0) + 1);
+  }
+
   const kids: Kid[] = (children ?? []).map((kid: KidRow) => ({
     id: kid.id,
     fullName: kid.full_name,
@@ -54,6 +62,7 @@ export default async function KidsPage() {
     allergyTags: kid.allergy_tags ?? [],
     medicalNotes: kid.medical_notes ?? "",
     roomId: kid.room_id,
+    parentsCount: parentsByChild.get(kid.id) ?? 0,
   }));
 
   return (
