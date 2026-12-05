@@ -1,41 +1,37 @@
+import { formatExpiry, relationshipLabel, type Relationship } from "@/lib/invitation";
+import { kidAvatar } from "@/utils/kids";
 import Link from "next/link";
 import LinkParentModal from "./LinkParentModal";
 
-export type ParentStatus = "ACTIVA" | "PENDIENTE";
-
 export type LinkedParent = {
-  name: string;
-  relationInfo: string;
-  avatarLetter: string;
-  avatarBg: string;
-  status: ParentStatus;
+  fullName: string;
+  relationship: Relationship;
+};
+
+export type PendingInvitation = {
+  fullName: string;
+  email: string;
+  code: string;
+  expiresAt: string;
 };
 
 type LinkedParentsCardProps = {
   parents: LinkedParent[];
-  summaryHref: string;
+  invitations: PendingInvitation[];
   kidName: string;
   childId: string;
 };
 
-const STATUS_BADGE_STYLES: Record<
-  ParentStatus,
-  { bg: string; color: string }
-> = {
-  ACTIVA: { bg: "#CFEBD8", color: "#3E9B6C" },
-  PENDIENTE: { bg: "#F7E7A6", color: "#9A7B1E" },
-};
-
 export default function LinkedParentsCard({
   parents,
-  summaryHref,
+  invitations,
   kidName,
   childId,
 }: LinkedParentsCardProps) {
   return (
     <div style={{ width: 300, flex: "none", display: "flex", flexDirection: "column", gap: 14 }}>
       <Link
-        href={summaryHref}
+        href="/resumen-dia"
         style={{
           display: "flex",
           alignItems: "center",
@@ -86,60 +82,134 @@ export default function LinkedParentsCard({
           PADRES VINCULADOS
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {parents.map((parent) => (
-            <div
-              key={parent.name}
-              style={{ display: "flex", alignItems: "center", gap: 12 }}
-            >
+          {parents.map((parent) => {
+            const avatar = kidAvatar(parent.fullName);
+            return (
               <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: "50%",
-                  background: parent.avatarBg,
-                  color: "#fff",
-                  fontFamily: "Fredoka",
-                  fontWeight: 600,
-                  fontSize: 16,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flex: "none",
-                }}
+                key={`${parent.fullName}-${parent.relationship}`}
+                style={{ display: "flex", alignItems: "center", gap: 12 }}
               >
-                {parent.avatarLetter}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   style={{
-                    fontWeight: 800,
-                    fontSize: 14.5,
-                    color: "#3F362E",
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: avatar.avatarBg,
+                    color: avatar.avatarColor,
+                    fontFamily: "Fredoka",
+                    fontWeight: 600,
+                    fontSize: 16,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flex: "none",
                   }}
                 >
-                  {parent.name}
+                  {avatar.avatarLetter}
                 </div>
-                <div style={{ fontSize: 12.5, color: "#A89A8B" }}>
-                  {parent.relationInfo}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: 14.5,
+                      color: "#3F362E",
+                    }}
+                  >
+                    {parent.fullName}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "#A89A8B" }}>
+                    {relationshipLabel(parent.relationship)}
+                  </div>
                 </div>
+                <span
+                  style={{
+                    flex: "none",
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    padding: "4px 9px",
+                    borderRadius: 999,
+                    background: "#CFEBD8",
+                    color: "#3E9B6C",
+                  }}
+                >
+                  ACTIVA
+                </span>
               </div>
-              <span
-                style={{
-                  flex: "none",
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  padding: "4px 9px",
-                  borderRadius: 999,
-                  background: STATUS_BADGE_STYLES[parent.status].bg,
-                  color: STATUS_BADGE_STYLES[parent.status].color,
-                }}
-              >
-                {parent.status}
-              </span>
-            </div>
-          ))}
+            );
+          })}
 
-          {parents.length === 0 ? (
+          {invitations.map((invitation) => {
+            const avatar = kidAvatar(invitation.fullName);
+            return (
+              <div
+                key={invitation.code}
+                style={{ display: "flex", alignItems: "center", gap: 12 }}
+              >
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: avatar.avatarBg,
+                    color: avatar.avatarColor,
+                    fontFamily: "Fredoka",
+                    fontWeight: 600,
+                    fontSize: 16,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flex: "none",
+                    opacity: 0.75,
+                  }}
+                >
+                  {avatar.avatarLetter}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: 14.5,
+                      color: "#3F362E",
+                    }}
+                  >
+                    {invitation.fullName}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: "#A89A8B",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {invitation.email}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: "#A88526", marginTop: 2 }}>
+                    Vence {formatExpiry(invitation.expiresAt)}
+                  </div>
+                </div>
+                <span
+                  style={{
+                    flex: "none",
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    padding: "4px 9px",
+                    borderRadius: 999,
+                    background: "#F7E7A6",
+                    color: "#9A7B1E",
+                    maxWidth: 92,
+                    lineHeight: 1.25,
+                    textAlign: "center",
+                  }}
+                >
+                  Invitación pendiente
+                </span>
+              </div>
+            );
+          })}
+
+          {parents.length === 0 && invitations.length === 0 ? (
             <p style={{ margin: 0, color: "#A89A8B", fontSize: 14 }}>
               Sin padres vinculados
             </p>
