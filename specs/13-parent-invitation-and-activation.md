@@ -1,6 +1,6 @@
 # SPEC 13 — Invitación real de padres con Resend y activación de cuenta con código
 
-> **Status:** Draft
+> **Status:** Approved
 > **Depends on:** SPEC 12 (tablas `invitations` y `parent_children` aplicadas), SPEC 05 (`LinkParentModal` visual), SPEC 03 (`/active-account` visual), SPEC 09 (login real y rutas públicas), SPEC 11 (`/kids/[id]` con datos reales)
 > **Date:** 2026-12-05
 > **Objective:** Convertir `LinkParentModal` en un flujo real que crea la invitación y envía por Resend un correo con link + código, y convertir `/active-account` en el registro de padres: canjear el código, crear la cuenta confirmada vía Admin API, vincular `parent_children`, auto-login y redirección a `/`.
