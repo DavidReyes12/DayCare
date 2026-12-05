@@ -195,7 +195,6 @@ export default function ActivateAccountCard({
           name="password"
           type="password"
           required
-          minLength={8}
           autoComplete="new-password"
           placeholder="Mínimo 8 caracteres"
           style={{

@@ -11,7 +11,10 @@ import {
   type Relationship,
 } from "@/lib/invitation";
 import { sendInvitationEmail } from "@/lib/email";
-import { createAdminClient } from "@/utils/supabase/admin";
+import {
+  createAdminClient,
+  findAuthUserByEmail,
+} from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
 export type InviteState = {
@@ -96,11 +99,7 @@ export async function inviteParent(
 
   const admin = createAdminClient();
 
-  const { data: linkedParent } = await admin
-    .from("users")
-    .select("id")
-    .eq("email", email)
-    .maybeSingle();
+  const linkedParent = await findAuthUserByEmail(admin, email);
 
   if (linkedParent) {
     const { data: existingLink } = await admin
