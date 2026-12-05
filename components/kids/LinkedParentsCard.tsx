@@ -15,6 +15,7 @@ type LinkedParentsCardProps = {
   parents: LinkedParent[];
   summaryHref: string;
   kidName: string;
+  childId: string;
 };
 
 const STATUS_BADGE_STYLES: Record<
@@ -29,6 +30,7 @@ export default function LinkedParentsCard({
   parents,
   summaryHref,
   kidName,
+  childId,
 }: LinkedParentsCardProps) {
   return (
     <div style={{ width: 300, flex: "none", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -143,7 +145,7 @@ export default function LinkedParentsCard({
             </p>
           ) : null}
 
-          <LinkParentModal kidName={kidName} />
+          <LinkParentModal kidName={kidName} childId={childId} />
         </div>
       </div>
     </div>

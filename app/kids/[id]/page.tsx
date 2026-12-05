@@ -185,6 +185,7 @@ export default async function KidProfilePage({
               parents={[]}
               summaryHref="/resumen-dia"
               kidName={kid.full_name}
+              childId={kid.id}
             />
           </div>
         </div>

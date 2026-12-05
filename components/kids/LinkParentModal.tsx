@@ -1,24 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-type Relation = "Mamá" | "Papá" | "Tutor/a";
+import { inviteParent, type InviteState } from "@/app/kids/[id]/actions";
+import {
+  formatExpiry,
+  RELATIONSHIP_LABELS,
+  RELATIONSHIPS,
+  type Relationship,
+} from "@/lib/invitation";
+import { useActionState, useEffect, useState } from "react";
 
 type LinkParentFormState = {
   parentName: string;
   email: string;
-  relation: Relation;
+  relationship: Relationship;
 };
-
-const RELATIONS: Relation[] = ["Mamá", "Papá", "Tutor/a"];
 
 const INITIAL_FORM: LinkParentFormState = {
   parentName: "",
   email: "",
-  relation: "Mamá",
+  relationship: "mother",
 };
 
-const INVITATION_CODE = "7K4P9";
+const INITIAL_STATE: InviteState = {
+  error: null,
+  code: null,
+  emailSent: false,
+  expiresAt: null,
+};
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -41,11 +49,19 @@ const labelStyle: React.CSSProperties = {
 
 type LinkParentModalProps = {
   kidName: string;
+  childId: string;
 };
 
-export default function LinkParentModal({ kidName }: LinkParentModalProps) {
+export default function LinkParentModal({
+  kidName,
+  childId,
+}: LinkParentModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState<LinkParentFormState>(INITIAL_FORM);
+  const [state, formAction, isPending] = useActionState(
+    inviteParent,
+    INITIAL_STATE
+  );
 
   const close = () => {
     setIsOpen(false);
@@ -61,27 +77,29 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  const canSubmit =
-    form.parentName.trim() !== "" &&
-    form.email.trim() !== "";
+  useEffect(() => {
+    if (state.error === null && state.emailSent) {
+      // The action result is the only success signal; there is no submit event
+      // to close from. Reopening later still works because state stops changing.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsOpen(false);
+      setForm(INITIAL_FORM);
+    }
+  }, [state]);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSubmit) return;
-    close();
-  };
+  const canSubmit =
+    !isPending && form.parentName.trim() !== "" && form.email.trim() !== "";
 
   const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
+    if (event.target === event.currentTarget && !isPending) {
       close();
     }
   };
 
-  const getPillStyle = (relation: Relation): React.CSSProperties => {
-    const selected = form.relation === relation;
+  const getPillStyle = (relationship: Relationship): React.CSSProperties => {
+    const selected = form.relationship === relationship;
     return {
       flex: 1,
       padding: 11,
@@ -94,6 +112,9 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
       cursor: "pointer",
     };
   };
+
+  const showManualCode =
+    state.error === null && !state.emailSent && state.code !== null;
 
   return (
     <>
@@ -166,7 +187,14 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
               overflow: "hidden",
             }}
           >
-            <form onSubmit={handleSubmit}>
+            <form action={formAction}>
+              <input type="hidden" name="child_id" value={childId} />
+              <input
+                type="hidden"
+                name="relationship"
+                value={form.relationship}
+              />
+
               <div
                 style={{
                   display: "flex",
@@ -257,6 +285,7 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
                   NOMBRE DEL PADRE/MADRE *
                 </label>
                 <input
+                  name="parent_name"
                   value={form.parentName}
                   onChange={(event) =>
                     setForm((prev) => ({ ...prev, parentName: event.target.value }))
@@ -270,6 +299,7 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
                   EMAIL *
                 </label>
                 <input
+                  name="email"
                   type="email"
                   value={form.email}
                   onChange={(event) =>
@@ -290,56 +320,88 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
                     marginBottom: 20,
                   }}
                 >
-                  {RELATIONS.map((relation) => (
+                  {RELATIONSHIPS.map((relationship) => (
                     <button
-                      key={relation}
+                      key={relationship}
                       type="button"
                       onClick={() =>
-                        setForm((prev) => ({ ...prev, relation }))
+                        setForm((prev) => ({ ...prev, relationship }))
                       }
-                      style={getPillStyle(relation)}
+                      style={getPillStyle(relationship)}
                     >
-                      {relation}
+                      {RELATIONSHIP_LABELS[relationship]}
                     </button>
                   ))}
                 </div>
 
-                <div
-                  style={{
-                    background: "#FBF1D6",
-                    border: "1.5px dashed #E6D08A",
-                    borderRadius: 16,
-                    padding: 18,
-                    textAlign: "center",
-                    marginBottom: 20,
-                  }}
-                >
-                  <div
+                {state.error ? (
+                  <p
+                    role="alert"
                     style={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      letterSpacing: ".7px",
-                      color: "#A88526",
-                      marginBottom: 8,
+                      margin: "0 0 18px",
+                      padding: "11px 14px",
+                      borderRadius: 12,
+                      background: "#FBE3DC",
+                      color: "#B0432C",
+                      fontSize: 13.5,
+                      fontWeight: 700,
                     }}
                   >
-                    CÓDIGO DE INVITACIÓN
-                  </div>
+                    {state.error}
+                  </p>
+                ) : null}
+
+                {showManualCode ? (
                   <div
                     style={{
-                      fontFamily: "Fredoka",
-                      fontWeight: 600,
-                      fontSize: 34,
-                      letterSpacing: 7,
-                      color: "#8A7234",
+                      background: "#FBF1D6",
+                      border: "1.5px dashed #E6D08A",
+                      borderRadius: 16,
+                      padding: 18,
+                      textAlign: "center",
+                      marginBottom: 20,
                     }}
                   >
-                    {INVITATION_CODE}
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        letterSpacing: ".7px",
+                        color: "#A88526",
+                        marginBottom: 8,
+                      }}
+                    >
+                      CÓDIGO DE INVITACIÓN
+                    </div>
+                    <div
+                      style={{
+                        fontFamily: "Fredoka",
+                        fontWeight: 600,
+                        fontSize: 34,
+                        letterSpacing: 7,
+                        color: "#8A7234",
+                      }}
+                    >
+                      {state.code}
+                    </div>
+                    <div style={{ fontSize: 13, color: "#A88526", marginTop: 6 }}>
+                      {state.expiresAt
+                        ? `Vence el ${formatExpiry(state.expiresAt)}`
+                        : "Vence en 7 días"}
+                    </div>
+                    <p
+                      style={{
+                        margin: "10px 0 0",
+                        fontSize: 13,
+                        color: "#A88526",
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      No se pudo enviar el correo; compartilo manualmente o
+                      reenviá.
+                    </p>
                   </div>
-                  <div style={{ fontSize: 13, color: "#A88526", marginTop: 6 }}>
-                    Vence en 7 días
-                  </div>
-                </div>
+                ) : null}
 
                 <button
                   type="submit"
@@ -375,7 +437,7 @@ export default function LinkParentModal({ kidName }: LinkParentModalProps) {
                     <path d="m22 2-7 20-4-9-9-4z" />
                     <path d="M22 2 11 13" />
                   </svg>
-                  Enviar invitación
+                  {isPending ? "Enviando…" : "Enviar invitación"}
                 </button>
               </div>
             </form>

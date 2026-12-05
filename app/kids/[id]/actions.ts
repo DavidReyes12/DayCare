@@ -18,6 +18,8 @@ export type InviteState = {
   error: string | null;
   code: string | null;
   emailSent: boolean;
+  /** ISO timestamp of the pending invitation, for the manual-code fallback. */
+  expiresAt: string | null;
 };
 
 const MISSING_FIELDS_ERROR = "Completá el nombre, el email y el parentesco.";
@@ -33,6 +35,13 @@ const INVITE_ERROR = "No se pudo crear la invitación. Intentá de nuevo.";
 const CODE_ATTEMPTS = 5;
 const UNIQUE_VIOLATION = "23505";
 
+const fail = (error: string): InviteState => ({
+  error,
+  code: null,
+  emailSent: false,
+  expiresAt: null,
+});
+
 export async function inviteParent(
   _prevState: InviteState,
   formData: FormData
@@ -43,15 +52,15 @@ export async function inviteParent(
   const rawRelationship = String(formData.get("relationship") ?? "");
 
   if (!childId || !parentName || !email) {
-    return { error: MISSING_FIELDS_ERROR, code: null, emailSent: false };
+    return fail(MISSING_FIELDS_ERROR);
   }
 
   if (parentName.length < 2) {
-    return { error: NAME_ERROR, code: null, emailSent: false };
+    return fail(NAME_ERROR);
   }
 
   if (!isValidEmail(email)) {
-    return { error: EMAIL_ERROR, code: null, emailSent: false };
+    return fail(EMAIL_ERROR);
   }
 
   const relationship: Relationship | null = (
@@ -61,7 +70,7 @@ export async function inviteParent(
     : relationshipFromLabel(rawRelationship);
 
   if (!relationship) {
-    return { error: RELATIONSHIP_ERROR, code: null, emailSent: false };
+    return fail(RELATIONSHIP_ERROR);
   }
 
   const supabase = await createClient();
@@ -70,7 +79,7 @@ export async function inviteParent(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: SESSION_ERROR, code: null, emailSent: false };
+    return fail(SESSION_ERROR);
   }
 
   // RLS scopes this read to the staff member's daycare: no row, no invitation.
@@ -82,7 +91,7 @@ export async function inviteParent(
     .maybeSingle();
 
   if (!child) {
-    return { error: CHILD_ERROR, code: null, emailSent: false };
+    return fail(CHILD_ERROR);
   }
 
   const admin = createAdminClient();
@@ -102,7 +111,7 @@ export async function inviteParent(
       .maybeSingle();
 
     if (existingLink) {
-      return { error: DUPLICATE_PARENT_ERROR, code: null, emailSent: false };
+      return fail(DUPLICATE_PARENT_ERROR);
     }
   }
 
@@ -161,12 +170,12 @@ export async function inviteParent(
     }
 
     if (!inserted) {
-      return { error: INVITE_ERROR, code: null, emailSent: false };
+      return fail(INVITE_ERROR);
     }
   }
 
   if (!code) {
-    return { error: INVITE_ERROR, code: null, emailSent: false };
+    return fail(INVITE_ERROR);
   }
 
   let emailSent = true;
@@ -185,5 +194,5 @@ export async function inviteParent(
 
   revalidatePath("/kids/[id]", "page");
 
-  return { error: null, code, emailSent };
+  return { error: null, code, emailSent, expiresAt };
 }
